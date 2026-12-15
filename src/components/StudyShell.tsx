@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import {
   BookOpen,
   Sliders,
@@ -19,6 +19,12 @@ import {
   ChevronDown,
   Trophy,
   Languages,
+  LogIn,
+  LogOut,
+  Cloud,
+  CloudOff,
+  Loader2,
+  RefreshCw,
 } from "lucide-react";
 import {
   BOOK_CHAPTERS,
@@ -31,21 +37,58 @@ import {
   CHAPTER_1_LESSONS_VI,
 } from "@/data/chapter1.vi";
 import { UI_STRINGS, type Lang } from "@/data/i18n";
+import { authClient } from "@/lib/auth-client";
 import { LessonView } from "./LessonView";
 import { TradeOffLab } from "./TradeOffLab";
 import { FlashcardDeck } from "./FlashcardDeck";
 import { QuizPanel } from "./QuizPanel";
 import { CheatSheetView } from "./CheatSheetView";
+import { AuthModal } from "./AuthModal";
 
 type ModeTab = "guide" | "lab" | "flashcards" | "quiz" | "cheatsheet";
+type SyncStatus = "local" | "loading" | "syncing" | "synced" | "error";
 
-const STORAGE_KEY = "ddia-v2-ch1-progress-v1";
+const GUEST_STORAGE_KEY = "ddia-v2-ch1-progress-v1";
 const LANG_STORAGE_KEY = "ddia-lang";
 
 interface ProgressState {
   completedLessons: string[];
   masteredCards: string[];
   bestQuizScore: number | null;
+}
+
+const EMPTY_PROGRESS: ProgressState = {
+  completedLessons: [],
+  masteredCards: [],
+  bestQuizScore: null,
+};
+
+function readLocalProgress(key: string): ProgressState {
+  try {
+    const saved = localStorage.getItem(key);
+    if (!saved) return EMPTY_PROGRESS;
+    const parsed = JSON.parse(saved) as Partial<ProgressState>;
+    return {
+      completedLessons: Array.isArray(parsed.completedLessons)
+        ? parsed.completedLessons
+        : [],
+      masteredCards: Array.isArray(parsed.masteredCards)
+        ? parsed.masteredCards
+        : [],
+      bestQuizScore:
+        typeof parsed.bestQuizScore === "number" ? parsed.bestQuizScore : null,
+    };
+  } catch {
+    return EMPTY_PROGRESS;
+  }
+}
+
+function hasAnyProgress(p: ProgressState): boolean {
+  return (
+    p.completedLessons.length > 0 ||
+    p.masteredCards.length > 0 ||
+    p.bestQuizScore !== null
+  );
 }
 
 export function StudyShell() {
@@ -59,18 +102,26 @@ export function StudyShell() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isDark, setIsDark] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
-  const [progress, setProgress] = useState<ProgressState>({
-    completedLessons: [],
-    masteredCards: [],
-    bestQuizScore: null,
-  });
+  const [progress, setProgress] = useState<ProgressState>(EMPTY_PROGRESS);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>("local");
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+
+  const { data: session, isPending: sessionLoading } = authClient.useSession();
+  const userId = session?.user?.id ?? null;
+
+  const isHydratingRef = useRef(true);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hydratedUserIdRef = useRef<string | null | undefined>(undefined);
 
   const t = UI_STRINGS[lang];
-  const lessons = lang === "vi" ? CHAPTER_1_LESSONS_VI : CHAPTER_1_LESSONS;
-  const bookChapters = lang === "vi" ? BOOK_CHAPTERS_VI : BOOK_CHAPTERS;
+  const isVi = lang === "vi";
+  const lessons = isVi ? CHAPTER_1_LESSONS_VI : CHAPTER_1_LESSONS;
+  const bookChapters = isVi ? BOOK_CHAPTERS_VI : BOOK_CHAPTERS;
 
-  // Load saved theme, language & progress from localStorage
+  // Initial theme & language load
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains("dark"));
     try {
@@ -79,28 +130,175 @@ export function StudyShell() {
         setLang(savedLang);
         document.documentElement.lang = savedLang;
       }
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as Partial<ProgressState>;
-        setProgress({
-          completedLessons: parsed.completedLessons ?? [],
-          masteredCards: parsed.masteredCards ?? [],
-          bestQuizScore: parsed.bestQuizScore ?? null,
-        });
-      }
     } catch {
       // Ignore storage errors
     }
   }, []);
 
-  // Save progress
+  // Push progress to Neon Postgres for signed-in users
+  const pushProgressToCloud = useCallback(
+    async (nextProgress: ProgressState, nextLang: Lang, merge = false) => {
+      setSyncStatus("syncing");
+      try {
+        const res = await fetch("/api/progress", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...nextProgress,
+            preferredLang: nextLang,
+            merge,
+          }),
+        });
+        if (!res.ok) throw new Error("Sync failed");
+        const data = (await res.json()) as {
+          progress: ProgressState & { preferredLang?: Lang };
+          updatedAt: string;
+        };
+        setSyncStatus("synced");
+        setLastSyncedAt(data.updatedAt);
+        return data.progress;
+      } catch {
+        setSyncStatus("error");
+        return null;
+      }
+    },
+    []
+  );
+
+  // Hydrate progress whenever auth user changes (Guest <-> Signed-in Account)
   useEffect(() => {
+    if (sessionLoading) return;
+    if (hydratedUserIdRef.current === userId) return;
+    hydratedUserIdRef.current = userId;
+
+    let cancelled = false;
+
+    async function hydrate() {
+      isHydratingRef.current = true;
+
+      if (!userId) {
+        // Guest mode: read browser localStorage
+        const guest = readLocalProgress(GUEST_STORAGE_KEY);
+        if (!cancelled) {
+          setProgress(guest);
+          setSyncStatus("local");
+          setLastSyncedAt(null);
+          isHydratingRef.current = false;
+        }
+        return;
+      }
+
+      // Authenticated mode: fetch from Neon Postgres & merge any guest progress once
+      setSyncStatus("loading");
+      const guestProgress = readLocalProgress(GUEST_STORAGE_KEY);
+      const userCacheKey = `ddia-v2-ch1-progress:${userId}`;
+
+      try {
+        const res = await fetch("/api/progress", { cache: "no-store" });
+        if (!res.ok) throw new Error("Failed to load progress");
+        const data = (await res.json()) as {
+          exists: boolean;
+          progress: ProgressState & { preferredLang?: Lang };
+          updatedAt: string | null;
+        };
+
+        if (cancelled) return;
+
+        if (hasAnyProgress(guestProgress)) {
+          // Merge guest progress into cloud account, then clear guest key
+          const currentLang: Lang =
+            localStorage.getItem(LANG_STORAGE_KEY) === "vi" ? "vi" : "en";
+          const merged = await pushProgressToCloud(
+            guestProgress,
+            currentLang,
+            true
+          );
+          if (cancelled) return;
+          const resolved = merged ?? data.progress;
+          setProgress({
+            completedLessons: resolved.completedLessons,
+            masteredCards: resolved.masteredCards,
+            bestQuizScore: resolved.bestQuizScore,
+          });
+          try {
+            localStorage.removeItem(GUEST_STORAGE_KEY);
+            localStorage.setItem(userCacheKey, JSON.stringify(resolved));
+          } catch {
+            // Ignore storage errors
+          }
+        } else {
+          setProgress({
+            completedLessons: data.progress.completedLessons,
+            masteredCards: data.progress.masteredCards,
+            bestQuizScore: data.progress.bestQuizScore,
+          });
+          if (data.exists && data.progress.preferredLang) {
+            setLang(data.progress.preferredLang);
+            document.documentElement.lang = data.progress.preferredLang;
+            try {
+              localStorage.setItem(LANG_STORAGE_KEY, data.progress.preferredLang);
+            } catch {
+              // Ignore
+            }
+          }
+          setSyncStatus("synced");
+          setLastSyncedAt(data.updatedAt);
+          try {
+            localStorage.setItem(userCacheKey, JSON.stringify(data.progress));
+          } catch {
+            // Ignore
+          }
+        }
+      } catch {
+        if (!cancelled) {
+          // Offline fallback: read account-scoped local cache
+          setProgress(readLocalProgress(userCacheKey));
+          setSyncStatus("error");
+        }
+      } finally {
+        if (!cancelled) {
+          isHydratingRef.current = false;
+        }
+      }
+    }
+
+    hydrate();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, sessionLoading, pushProgressToCloud]);
+
+  // Persist progress changes locally AND to Neon Postgres (debounced) when signed in
+  useEffect(() => {
+    if (isHydratingRef.current || sessionLoading) return;
+
+    const storageKey = userId ? `ddia-v2-ch1-progress:${userId}` : GUEST_STORAGE_KEY;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      localStorage.setItem(storageKey, JSON.stringify(progress));
     } catch {
       // Ignore storage errors
     }
-  }, [progress]);
+
+    if (!userId) return;
+
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    setSyncStatus("syncing");
+    saveTimerRef.current = setTimeout(() => {
+      pushProgressToCloud(progress, lang, false);
+    }, 350);
+
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    };
+  }, [progress, lang, userId, sessionLoading, pushProgressToCloud]);
+
+  // Close account dropdown on outside click
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const handleClick = () => setAccountMenuOpen(false);
+    window.addEventListener("click", handleClick);
+    return () => window.removeEventListener("click", handleClick);
+  }, [accountMenuOpen]);
 
   // Ctrl+K / Cmd+K quick search shortcut
   useEffect(() => {
@@ -111,6 +309,8 @@ export function StudyShell() {
       }
       if (e.key === "Escape") {
         setSearchOpen(false);
+        setAuthModalOpen(false);
+        setAccountMenuOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -136,6 +336,12 @@ export function StudyShell() {
     } catch {
       // Ignore storage errors
     }
+  };
+
+  const handleSignOut = async () => {
+    setAccountMenuOpen(false);
+    await authClient.signOut();
+    hydratedUserIdRef.current = undefined;
   };
 
   const toggleLessonComplete = (id: string) => {
@@ -188,7 +394,6 @@ export function StudyShell() {
     return Math.round(lessonWeight + cardWeight + quizWeight);
   }, [progress]);
 
-  // Quick search results across active language lessons & concepts
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const lessonWord = t.lesson.lessonWord;
@@ -270,6 +475,12 @@ export function StudyShell() {
     { id: "cheatsheet", label: t.tabs.cheatsheet, icon: FileText },
   ];
 
+  const userInitial = (
+    session?.user?.name?.[0] ||
+    session?.user?.email?.[0] ||
+    "U"
+  ).toUpperCase();
+
   return (
     <div className="min-h-screen flex flex-col bg-[var(--surface-canvas)] text-[var(--text-primary)]">
       {/* Top Google-style App Bar */}
@@ -314,7 +525,7 @@ export function StudyShell() {
           {/* Center: Google-style Pill Search Trigger */}
           <button
             onClick={() => setSearchOpen(true)}
-            className="hidden lg:flex items-center gap-2.5 w-full max-w-sm xl:max-w-md px-4 py-2 rounded-full bg-[var(--surface-container)] hover:bg-[var(--surface-hover)] border border-transparent hover:border-[var(--border-strong)] text-sm text-[var(--text-secondary)] transition-all cursor-pointer"
+            className="hidden xl:flex items-center gap-2.5 w-full max-w-sm px-4 py-2 rounded-full bg-[var(--surface-container)] hover:bg-[var(--surface-hover)] border border-transparent hover:border-[var(--border-strong)] text-sm text-[var(--text-secondary)] transition-all cursor-pointer"
           >
             <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
             <span className="flex-1 text-left truncate">{t.searchPlaceholder}</span>
@@ -323,7 +534,7 @@ export function StudyShell() {
             </kbd>
           </button>
 
-          {/* Right: Mastery Pill + Language Switcher (EN | VI) + Mobile Search + Theme Toggle */}
+          {/* Right: Mastery + Language Switcher + Search + Theme + Account */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div
               className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--g-blue-bg)] text-[var(--g-blue-text)] text-xs font-semibold"
@@ -335,7 +546,7 @@ export function StudyShell() {
               </span>
             </div>
 
-            {/* Google Material 3 Segmented EN / VI Language Switcher */}
+            {/* EN / VI Switcher */}
             <div
               className="flex items-center bg-[var(--surface-container)] p-0.5 rounded-full border border-[var(--border-hairline)]"
               role="group"
@@ -344,7 +555,7 @@ export function StudyShell() {
               <Languages className="w-3.5 h-3.5 text-[var(--text-muted)] ml-2 mr-1 hidden sm:block" />
               <button
                 onClick={() => handleSetLang("en")}
-                className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-2 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                   lang === "en"
                     ? "bg-[var(--g-blue)] text-[var(--g-on-primary)] shadow-xs"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -355,7 +566,7 @@ export function StudyShell() {
               </button>
               <button
                 onClick={() => handleSetLang("vi")}
-                className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-2 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                   lang === "vi"
                     ? "bg-[var(--g-blue)] text-[var(--g-on-primary)] shadow-xs"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -368,8 +579,8 @@ export function StudyShell() {
 
             <button
               onClick={() => setSearchOpen(true)}
-              className="lg:hidden p-2 rounded-full hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] cursor-pointer"
-              aria-label="Search"
+              className="xl:hidden p-2 rounded-full hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] cursor-pointer"
+              aria-label={isVi ? "Tìm kiếm" : "Search"}
             >
               <Search className="w-5 h-5" />
             </button>
@@ -382,6 +593,137 @@ export function StudyShell() {
             >
               {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </button>
+
+            {/* Account Button / Avatar Menu */}
+            {sessionLoading ? (
+              <div className="w-9 h-9 rounded-full bg-[var(--surface-container)] animate-pulse" />
+            ) : session?.user ? (
+              <div
+                className="relative"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  onClick={() => setAccountMenuOpen((o) => !o)}
+                  className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full border border-[var(--border-hairline)] hover:border-[var(--border-strong)] bg-[var(--surface-subtle)] transition-all cursor-pointer"
+                  aria-label={isVi ? "Menu tài khoản" : "Account menu"}
+                >
+                  <span className="w-7 h-7 rounded-full bg-[var(--g-blue)] text-[var(--g-on-primary)] text-xs font-bold flex items-center justify-center">
+                    {userInitial}
+                  </span>
+                  <span className="hidden sm:flex items-center gap-1 text-xs font-medium text-[var(--text-primary)] max-w-[110px] truncate">
+                    {syncStatus === "syncing" || syncStatus === "loading" ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--g-blue)] shrink-0" />
+                    ) : syncStatus === "error" ? (
+                      <CloudOff className="w-3.5 h-3.5 text-[var(--g-red)] shrink-0" />
+                    ) : (
+                      <Cloud className="w-3.5 h-3.5 text-[var(--g-green)] shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {session.user.name || session.user.email}
+                    </span>
+                  </span>
+                </button>
+
+                {/* Google-style Account Popover */}
+                {accountMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-72 rounded-3xl bg-[var(--surface-elevated)] border border-[var(--border-strong)] shadow-xl p-4 z-50 space-y-3">
+                    <div className="flex items-center gap-3 pb-3 border-b border-[var(--border-hairline)]">
+                      <div className="w-11 h-11 rounded-full bg-[var(--g-blue)] text-[var(--g-on-primary)] text-base font-bold flex items-center justify-center shrink-0">
+                        {userInitial}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-display text-sm font-bold text-[var(--text-primary)] truncate">
+                          {session.user.name || "Learner"}
+                        </div>
+                        <div className="text-xs text-[var(--text-secondary)] truncate">
+                          {session.user.email}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
+                          {syncStatus === "syncing" || syncStatus === "loading" ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--g-blue)]" />
+                              {isVi ? "Đang đồng bộ..." : "Syncing..."}
+                            </>
+                          ) : syncStatus === "error" ? (
+                            <>
+                              <CloudOff className="w-3.5 h-3.5 text-[var(--g-red)]" />
+                              {isVi ? "Lỗi đồng bộ" : "Sync issue"}
+                            </>
+                          ) : (
+                            <>
+                              <Cloud className="w-3.5 h-3.5 text-[var(--g-green)]" />
+                              {isVi ? "Đã lưu trên Cloud" : "Synced to Cloud"}
+                            </>
+                          )}
+                        </span>
+                        {syncStatus === "error" && (
+                          <button
+                            onClick={() => pushProgressToCloud(progress, lang, false)}
+                            className="text-[11px] font-semibold text-[var(--g-blue)] hover:underline flex items-center gap-1 cursor-pointer"
+                          >
+                            <RefreshCw className="w-3 h-3" /> {isVi ? "Thử lại" : "Retry"}
+                          </button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5 text-center pt-1">
+                        <div className="p-1.5 rounded-xl bg-[var(--surface-canvas)] border border-[var(--border-hairline)]">
+                          <div className="font-mono text-xs font-bold text-[var(--text-primary)]">
+                            {progress.completedLessons.length}/{CHAPTER_1_LESSONS.length}
+                          </div>
+                          <div className="text-[10px] text-[var(--text-muted)]">
+                            {isVi ? "Bài học" : "Lessons"}
+                          </div>
+                        </div>
+                        <div className="p-1.5 rounded-xl bg-[var(--surface-canvas)] border border-[var(--border-hairline)]">
+                          <div className="font-mono text-xs font-bold text-[var(--text-primary)]">
+                            {progress.masteredCards.length}/{CHAPTER_1_FLASHCARDS.length}
+                          </div>
+                          <div className="text-[10px] text-[var(--text-muted)]">
+                            {isVi ? "Thẻ nhớ" : "Cards"}
+                          </div>
+                        </div>
+                        <div className="p-1.5 rounded-xl bg-[var(--surface-canvas)] border border-[var(--border-hairline)]">
+                          <div className="font-mono text-xs font-bold text-[var(--text-primary)]">
+                            {progress.bestQuizScore ?? 0}/{CHAPTER_1_QUIZ.length}
+                          </div>
+                          <div className="text-[10px] text-[var(--text-muted)]">Quiz</div>
+                        </div>
+                      </div>
+                      {lastSyncedAt && (
+                        <div className="text-[10px] text-[var(--text-muted)] text-center">
+                          {isVi ? "Cập nhật:" : "Updated:"}{" "}
+                          {new Date(lastSyncedAt).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      onClick={handleSignOut}
+                      className="w-full py-2.5 rounded-full border border-[var(--border-strong)] hover:bg-[var(--surface-hover)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      {isVi ? "Đăng xuất" : "Sign out"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                onClick={() => setAuthModalOpen(true)}
+                className="px-3.5 py-2 rounded-full bg-[var(--g-blue)] hover:bg-[var(--g-blue-hover)] text-[var(--g-on-primary)] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>{isVi ? "Đăng nhập" : "Sign in"}</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -426,6 +768,36 @@ export function StudyShell() {
                 className="h-full rounded-full bg-[var(--g-blue)] transition-all duration-300"
                 style={{ width: `${overallPercent}%` }}
               />
+            </div>
+
+            {/* Cloud Sync Status Strip */}
+            <div className="mt-2.5 pt-2 border-t border-[var(--g-blue)]/15 flex items-center justify-between text-[11px]">
+              {session?.user ? (
+                <span className="text-[var(--g-blue-text)] flex items-center gap-1.5 truncate">
+                  {syncStatus === "syncing" || syncStatus === "loading" ? (
+                    <Loader2 className="w-3 h-3 animate-spin shrink-0" />
+                  ) : (
+                    <Cloud className="w-3 h-3 text-[var(--g-green)] shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {syncStatus === "syncing"
+                      ? isVi
+                        ? "Đang đồng bộ..."
+                        : "Syncing..."
+                      : isVi
+                        ? `Đã đồng bộ (${session.user.name || session.user.email})`
+                        : `Synced (${session.user.name || session.user.email})`}
+                  </span>
+                </span>
+              ) : (
+                <button
+                  onClick={() => setAuthModalOpen(true)}
+                  className="text-[var(--g-blue-text)] hover:underline font-medium flex items-center gap-1 cursor-pointer"
+                >
+                  <Cloud className="w-3 h-3 shrink-0" />
+                  {isVi ? "Đăng nhập để lưu đám mây" : "Sign in to sync progress"}
+                </button>
+              )}
             </div>
           </div>
 
@@ -622,6 +994,16 @@ export function StudyShell() {
           </div>
         </main>
       </div>
+
+      {/* Sign In / Sign Up Modal */}
+      <AuthModal
+        open={authModalOpen}
+        lang={lang}
+        onClose={() => setAuthModalOpen(false)}
+        onSuccess={() => {
+          hydratedUserIdRef.current = undefined;
+        }}
+      />
 
       {/* Quick Search Modal (Ctrl+K) */}
       {searchOpen && (

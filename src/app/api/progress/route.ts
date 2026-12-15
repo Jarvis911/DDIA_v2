@@ -1,0 +1,176 @@
+import { NextRequest, NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
+import { ensureProgressTable, getPool } from "@/lib/db";
+
+export interface AccountProgressPayload {
+  completedLessons: string[];
+  masteredCards: string[];
+  bestQuizScore: number | null;
+  preferredLang?: "en" | "vi";
+}
+
+function sanitizeStringArray(input: unknown): string[] {
+  if (!Array.isArray(input)) return [];
+  return Array.from(
+    new Set(
+      input.filter((item): item is string => typeof item === "string" && item.length <= 64)
+    )
+  ).slice(0, 200);
+}
+
+function sanitizeScore(input: unknown): number | null {
+  if (typeof input !== "number" || !Number.isFinite(input)) return null;
+  const rounded = Math.round(input);
+  if (rounded < 0 || rounded > 100) return null;
+  return rounded;
+}
+
+export async function GET() {
+  try {
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    await ensureProgressTable();
+    const pool = getPool();
+    const { rows } = await pool.query<{
+      completed_lessons: string[];
+      mastered_cards: string[];
+      best_quiz_score: number | null;
+      preferred_lang: "en" | "vi";
+      updated_at: string;
+    }>(
+      `SELECT completed_lessons, mastered_cards, best_quiz_score, preferred_lang, updated_at
+       FROM user_progress
+       WHERE user_id = $1`,
+      [session.user.id]
+    );
+
+    if (rows.length === 0) {
+      return NextResponse.json({
+        exists: false,
+        progress: {
+          completedLessons: [],
+          masteredCards: [],
+          bestQuizScore: null,
+          preferredLang: "en",
+        },
+        updatedAt: null,
+      });
+    }
+
+    const row = rows[0];
+    return NextResponse.json({
+      exists: true,
+      progress: {
+        completedLessons: sanitizeStringArray(row.completed_lessons),
+        masteredCards: sanitizeStringArray(row.mastered_cards),
+        bestQuizScore: row.best_quiz_score,
+        preferredLang: row.preferred_lang === "vi" ? "vi" : "en",
+      },
+      updatedAt: row.updated_at,
+    });
+  } catch (err) {
+    console.error("GET /api/progress error:", err);
+    return NextResponse.json(
+      { error: "Failed to load account progress" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  try {
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const body = (await request.json()) as Partial<AccountProgressPayload> & {
+      merge?: boolean;
+    };
+
+    const incomingLessons = sanitizeStringArray(body.completedLessons);
+    const incomingCards = sanitizeStringArray(body.masteredCards);
+    const incomingScore = sanitizeScore(body.bestQuizScore);
+    const incomingLang = body.preferredLang === "vi" ? "vi" : "en";
+
+    await ensureProgressTable();
+    const pool = getPool();
+
+    let finalLessons = incomingLessons;
+    let finalCards = incomingCards;
+    let finalScore = incomingScore;
+
+    if (body.merge) {
+      const existing = await pool.query<{
+        completed_lessons: string[];
+        mastered_cards: string[];
+        best_quiz_score: number | null;
+      }>(
+        `SELECT completed_lessons, mastered_cards, best_quiz_score
+         FROM user_progress
+         WHERE user_id = $1`,
+        [session.user.id]
+      );
+
+      if (existing.rows.length > 0) {
+        const prev = existing.rows[0];
+        finalLessons = Array.from(
+          new Set([...sanitizeStringArray(prev.completed_lessons), ...incomingLessons])
+        );
+        finalCards = Array.from(
+          new Set([...sanitizeStringArray(prev.mastered_cards), ...incomingCards])
+        );
+        const prevScore = prev.best_quiz_score;
+        if (prevScore === null) {
+          finalScore = incomingScore;
+        } else if (incomingScore === null) {
+          finalScore = prevScore;
+        } else {
+          finalScore = Math.max(prevScore, incomingScore);
+        }
+      }
+    }
+
+    const { rows } = await pool.query<{ updated_at: string }>(
+      `INSERT INTO user_progress (
+         user_id, completed_lessons, mastered_cards, best_quiz_score, preferred_lang, updated_at
+       )
+       VALUES ($1, $2::jsonb, $3::jsonb, $4, $5, NOW())
+       ON CONFLICT (user_id) DO UPDATE SET
+         completed_lessons = EXCLUDED.completed_lessons,
+         mastered_cards = EXCLUDED.mastered_cards,
+         best_quiz_score = EXCLUDED.best_quiz_score,
+         preferred_lang = EXCLUDED.preferred_lang,
+         updated_at = NOW()
+       RETURNING updated_at`,
+      [
+        session.user.id,
+        JSON.stringify(finalLessons),
+        JSON.stringify(finalCards),
+        finalScore,
+        incomingLang,
+      ]
+    );
+
+    return NextResponse.json({
+      ok: true,
+      progress: {
+        completedLessons: finalLessons,
+        masteredCards: finalCards,
+        bestQuizScore: finalScore,
+        preferredLang: incomingLang,
+      },
+      updatedAt: rows[0]?.updated_at ?? new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error("PUT /api/progress error:", err);
+    return NextResponse.json(
+      { error: "Failed to save account progress" },
+      { status: 500 }
+    );
+  }
+}

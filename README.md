@@ -15,6 +15,7 @@ An interactive **Google Material Design 3** learning companion for ***Designing 
 6. **Data Systems, Law, and Society** — GDPR deletion, crypto-shredding, data residency, and data minimization
 
 ## Features
+- **Account-Based Cloud Sync (Better Auth + Neon Postgres)**: Sign up / sign in with email & password to save and sync completed lessons, mastered flashcards, quiz scores, and language preference across devices — guest progress automatically merges on login
 - **Bilingual Switcher (`EN | VI`)**: Instant switching between English and Vietnamese with persisted preference
 - **6 Interactive Visual Diagrams**: Request routing, Row vs Column storage highlighter, CDC & cache-rebuild simulator, Storage/Compute elasticity slider, Partial failure simulator, and Crypto-Shredding demo
 - **Architecture Trade-Off Studio**: Practice architectural decisions across 4 real-world company scenarios with live trade-off meters
