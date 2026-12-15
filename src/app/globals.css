@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-display: var(--font-jakarta), "Google Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-inter), "Roboto", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains), "Roboto Mono", ui-monospace, monospace;
+}
+
+:root {
+  /* Google Material 3 Light Palette */
+  --surface-canvas: #ffffff;
+  --surface-subtle: #f8f9fa;
+  --surface-container: #f1f3f4;
+  --surface-elevated: #ffffff;
+  --surface-hover: #f1f3f4;
+
+  --border-hairline: #e8eaed;
+  --border-strong: #dadce0;
+
+  --text-primary: #202124;
+  --text-secondary: #5f6368;
+  --text-muted: #70757a;
+
+  /* Google Brand Accents */
+  --g-blue: #1a73e8;
+  --g-blue-hover: #1557b0;
+  --g-on-primary: #ffffff;
+  --g-blue-bg: #e8f0fe;
+  --g-blue-text: #174ea6;
+
+  --g-green: #1e8e3e;
+  --g-green-bg: #e6f4ea;
+  --g-green-text: #137333;
+
+  --g-yellow: #f9ab00;
+  --g-yellow-bg: #fef7e0;
+  --g-yellow-text: #b06000;
+
+  --g-red: #d93025;
+  --g-red-bg: #fce8e6;
+  --g-red-text: #a50e0e;
+
+  --g-purple: #8430ce;
+  --g-purple-bg: #f3e8fd;
+  --g-purple-text: #681da8;
+
+  --shadow-card: 0 1px 2px 0 rgba(60, 64, 67, 0.1), 0 1px 3px 1px rgba(60, 64, 67, 0.06);
+  --shadow-elevated: 0 2px 6px 2px rgba(60, 64, 67, 0.12), 0 1px 2px 0 rgba(60, 64, 67, 0.18);
+  --shadow-modal: 0 8px 28px 4px rgba(60, 64, 67, 0.16), 0 4px 10px 0 rgba(60, 64, 67, 0.12);
+}
+
+.dark {
+  /* Google Material 3 Dark Palette */
+  --surface-canvas: #131314;
+  --surface-subtle: #1e1f20;
+  --surface-container: #282a2c;
+  --surface-elevated: #1e1f20;
+  --surface-hover: #2d2f31;
+
+  --border-hairline: #333537;
+  --border-strong: #444746;
+
+  --text-primary: #e8eaed;
+  --text-secondary: #bdc1c6;
+  --text-muted: #9aa0a6;
+
+  --g-blue: #8ab4f8;
+  --g-blue-hover: #aecbfa;
+  --g-on-primary: #062e6f;
+  --g-blue-bg: rgba(138, 180, 248, 0.14);
+  --g-blue-text: #aecbfa;
+
+  --g-green: #81c995;
+  --g-green-bg: rgba(129, 201, 149, 0.14);
+  --g-green-text: #a8dab5;
+
+  --g-yellow: #fdd663;
+  --g-yellow-bg: rgba(253, 214, 99, 0.14);
+  --g-yellow-text: #fde293;
+
+  --g-red: #f28b82;
+  --g-red-bg: rgba(242, 139, 130, 0.14);
+  --g-red-text: #f6aea9;
+
+  --g-purple: #c58af9;
+  --g-purple-bg: rgba(197, 138, 249, 0.14);
+  --g-purple-text: #d7aefb;
+
+  --shadow-card: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.18);
+  --shadow-elevated: 0 2px 6px 2px rgba(0, 0, 0, 0.35), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  --shadow-modal: 0 8px 28px 4px rgba(0, 0, 0, 0.45), 0 4px 10px 0 rgba(0, 0, 0, 0.35);
+}
+
+html {
+  scroll-behavior: smooth;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+body {
+  background-color: var(--surface-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+/* Google Material 3 Surface Helpers */
+.m3-card {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: 16px;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.m3-card-interactive:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card);
+}
+
+.m3-tonal {
+  background-color: var(--surface-subtle);
+  border-radius: 16px;
+}
+
+/* 3D Flashcard Flip */
+.perspective-1000 {
+  perspective: 1200px;
+}
+
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Clean custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Print optimization for Cheat Sheet */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #202124 !important;
+  }
+}
