@@ -131,7 +131,7 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
       mappings: [
         { realWorld: "Phòng ăn & nhân viên phục vụ", architecture: "Frontend (Web / Mobile App)" },
         { realWorld: "Kho đông & sổ thu chi", architecture: "Database (lưu trữ bền vững)" },
-        { realWorld: "Quầy sơ chế ngay tầm tay", architecture: "Cache (Redis — đọc siêu nhanh 1ms)" },
+        { realWorld: "Quầy sơ chế ngay tầm tay", architecture: "Cache (Redis — giảm độ trễ đọc)" },
         { realWorld: "Menu phân mục dễ tra cứu", architecture: "Search Index (Elasticsearch)" },
         { realWorld: "Thanh kẹp phiếu order", architecture: "Message Queue / Stream (Kafka)" },
       ],
@@ -173,7 +173,7 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
     },
     mustRemember: [
       "Câu trích dẫn mở đầu DDIA v2 (Thomas Sowell): 'Không có giải pháp hoàn hảo; chỉ có những sự đánh đổi.'",
-      "Không có 1 database nào giỏi cùng lúc cả giao dịch nhanh, tìm kiếm mờ, cache 1ms và phân tích hàng tỷ dòng.",
+      "Không có 1 database nào giỏi cùng lúc cả giao dịch nhanh, tìm kiếm mờ, đọc từ cache và phân tích hàng tỷ dòng.",
       "Càng ghép nhiều kho dữ liệu chuyên dụng, code ứng dụng càng phải lo bài toán giữ chúng đồng bộ với nhau.",
     ],
     commonPitfall: {
@@ -277,7 +277,7 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
       badChoice:
         "Đội Marketing cắm thẳng công cụ BI (Metabase) vào database Postgres đang chạy thật và bấm chạy báo cáo giữ chân khách hàng suốt 12 tháng.",
       goodChoice:
-        "Đẩy bản sao dữ liệu từ Postgres sang BigQuery/Snowflake (hoặc Iceberg) và bắt buộc toàn bộ dashboard báo cáo chỉ chạy trên hệ thống OLAP.",
+        "Đồng bộ thay đổi từ Postgres sang kho phân tích và chuyển báo cáo nặng sang đó nếu độ trễ cập nhật chấp nhận được.",
       whyItWorks:
         "Quét toàn bảng (full-table scan) ăn sạch CPU, RAM và I/O ổ cứng. Tách riêng OLAP bảo vệ tốc độ thanh toán cho khách, đồng thời giúp báo cáo chạy nhanh gấp 100 lần.",
     },
@@ -333,9 +333,9 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
         name: "Derived Data Systems (Hệ thống phái sinh)",
         tag: "Tối ưu cho Đọc",
         summary:
-          "Các bản sao dư thừa được định hình lại cho đúng 1 mục đích đọc: đọc key-value 1ms (Cache), tìm kiếm chịu lỗi chính tả (Elasticsearch), hay tính tổng doanh thu sẵn (Materialized Views).",
+          "Các bản sao dư thừa được định hình lại cho đúng 1 mục đích đọc: tra cứu theo khóa (Cache), tìm kiếm chịu lỗi chính tả (Elasticsearch), hay tính tổng doanh thu sẵn (Materialized Views).",
         concreteExample:
-          "Giá một chiếc áo lưu gốc ở Postgres (SoR), được cache ở Redis để load trang trong 1ms, đánh index ở Algolia để tìm kiếm tức thì, và tổng hợp ở Snowflake cho tài chính.",
+          "Giá một chiếc áo lưu gốc ở Postgres (SoR), được lưu đệm trong Redis để tra cứu nhanh, lập chỉ mục ở Algolia để tìm kiếm, và tổng hợp ở Snowflake cho tài chính.",
       },
       {
         name: "Cái bẫy đồng bộ (Dual Writes vs CDC)",
@@ -432,7 +432,7 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
         summary:
           "Database kiểu cũ gắn cứng CPU và ổ đĩa trên cùng một máy chủ — cần thêm ổ đĩa phải mua kèm CPU bỏ không (và ngược lại). Hệ thống Cloud-Native lưu dữ liệu trên Object Storage (S3/GCS) rồi bật/tắt bao nhiêu máy tính toán tùy thích!",
         concreteExample:
-          "Snowflake, BigQuery, Neon Postgres hay AWS Aurora cho phép bạn trữ 50 TB giá siêu rẻ, đồng thời tự co Compute từ 0 máy lúc 3 giờ sáng lên 64 máy sáng thứ Hai.",
+          "Tách tính toán khỏi lưu trữ bền vững cho phép kho dữ liệu thêm máy xử lý báo cáo sáng thứ Hai mà không phải sao chép mọi bảng. Kiểm tra thời gian khởi động, công suất tối thiểu và cách tính phí của từng dịch vụ.",
       },
       {
         name: "Phân tầng Dịch vụ Cloud (Layering)",

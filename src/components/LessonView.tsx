@@ -16,6 +16,7 @@ import {
 import type { Lesson } from "@/data/chapter1";
 import { UI_STRINGS, type Lang } from "@/data/i18n";
 import { ArchitectureArt } from "./ArchitectureArt";
+import { BookCase } from "./BookCase";
 import { ModelLab } from "./ModelLab";
 import { RequirementsLab } from "./RequirementsLab";
 import { LessonDiagram } from "./LessonDiagram";
@@ -65,6 +66,7 @@ export function LessonView({
         </div>
         <ArchitectureArt chapter={lesson.number.split(".")[0]} />
       </header>
+      <BookCase number={lesson.number} vi={vi}/>
       <section className="takeaway">
         <Lightbulb size={22} />
         <div>

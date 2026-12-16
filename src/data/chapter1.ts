@@ -388,7 +388,7 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
       badChoice:
         "The marketing team connects Metabase directly to the primary production Postgres database and runs a 12-month cohort query.",
       goodChoice:
-        "Stream changes out of Postgres into BigQuery/Snowflake (or Iceberg) and point all BI dashboards strictly at the OLAP system.",
+        "Replicate changes from Postgres into an analytical store and move expensive reports there if the refresh delay is acceptable.",
       whyItWorks:
         "Analytical table scans eat CPU, RAM, and I/O. Separating OLAP protects checkout latency while giving analysts 100x faster columnar queries.",
     },
@@ -446,7 +446,7 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
         summary:
           "Redundant copies reshaped for a specific read pattern: fast key-value lookups (cache), typo-tolerant search (Elasticsearch), or pre-joined dashboard totals (materialized views).",
         concreteExample:
-          "An e-commerce product's price lives in Postgres (SoR), is cached in Redis for 1ms page loads, indexed in Algolia for instant search, and aggregated in Snowflake for finance.",
+          "An e-commerce product's price lives in Postgres (SoR), is cached in Redis for low-latency lookups, indexed in Algolia for search, and aggregated in Snowflake for finance.",
       },
       {
         name: "The Synchronization Trap (Dual Writes vs CDC)",
@@ -543,7 +543,7 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
         summary:
           "Traditional databases glue CPU and disk together on the same server — if you need more storage, you also pay for idle CPU (and vice versa). Cloud-native systems store data in durable object storage (S3/GCS) and spin up stateless compute nodes on demand.",
         concreteExample:
-          "Snowflake, BigQuery, Neon Postgres, and AWS Aurora let you store 50 TB cheaply while scaling compute from 0 nodes at 3 AM to 64 nodes during a Monday morning report.",
+          "Separating compute from durable storage lets a warehouse add workers for a Monday report without copying every table. Check startup delay, minimum capacity and billing rules for the chosen service.",
       },
       {
         name: "Layering of Cloud Services",
