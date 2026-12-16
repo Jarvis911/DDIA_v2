@@ -1,5 +1,14 @@
 import type { Lesson, Flashcard, QuizQuestion } from "./chapter1";
+import { cases, furtherReading } from "./cases.ts";
 import { units } from "./units.ts";
+
+export function chapterUrl(chapter: number) {
+  return (
+    "https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/ch" +
+    String(chapter).padStart(2, "0") +
+    ".html"
+  );
+}
 
 export function buildChapter(chapter: number, lang: "en" | "vi") {
   const vi = lang === "vi",
@@ -28,43 +37,34 @@ export function buildChapter(chapter: number, lang: "en" | "vi") {
         };
       },
     );
-    const correctIndex = (chapter + i * 3 + Math.floor(i / 2)) % 2;
-    const options = [row.bad[k]];
-    options.splice(correctIndex, 0, row.good[k]);
-    questions.push({
-      id: id + "-case",
-      lessonId: id,
-      scenario: row.question[k],
-      question: vi ? "Bạn chọn cách nào?" : "Which approach fits?",
-      options,
-      correctIndex,
-      explanation: row.reason[k],
-    });
-    const j = (i + chapter) % 2;
-    const term = row.ideas[j];
-    const position = (chapter + i * 2) % 3;
-    const choices = [
-      row.ideas[1 - j].word,
-      rows[(i + 1) % rows.length].ideas[j].word,
-    ];
-    choices.splice(position, 0, term.word);
-    questions.push({
-      id: id + "-word",
-      lessonId: id,
-      scenario: term.definition[k],
-      question: vi
-        ? "Thuật ngữ nào khớp với mô tả này?"
-        : "Which term matches this definition?",
-      options: choices,
-      correctIndex: position,
-      explanation: term.example,
+    const number = chapter + "." + (i + 1);
+    const study = cases[number];
+    const sections = study.sections.map(({ fragment, title }) => ({
+      label: title,
+      url: chapterUrl(chapter) + "#" + fragment,
+    }));
+    study.questions.forEach((q, index) => {
+      questions.push({
+        id: id + "-applied-" + index,
+        lessonId: id,
+        scenario: study.scenario[k],
+        question: q.prompt[k],
+        options: q.choices.map((choice) => choice[k]),
+        correctIndex: q.correctIndex,
+        explanation: q.explanation[k],
+      });
     });
     return {
       id,
-      number: chapter + "." + (i + 1),
+      number,
+      studyGuide: {
+        note: study.note[k],
+        sections,
+        furtherReading: furtherReading[chapter],
+      },
       title,
       shortTitle: title,
-      readTime: vi ? "2 phút" : "2 min",
+      readTime: vi ? "3 phút" : "3 min",
       accent: "blue",
       oneLineTakeaway: row.takeaway[k],
       tldr: concepts.map(

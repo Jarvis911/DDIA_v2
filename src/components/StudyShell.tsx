@@ -47,7 +47,7 @@ import {
   CHAPTER_1_LESSONS_VI,
 } from "@/data/chapter1.vi";
 import { UI_STRINGS, type Lang } from "@/data/i18n";
-import { buildChapter } from "@/data/course";
+import { buildChapter, chapterUrl } from "@/data/course";
 import { CourseLab } from "./CourseLab";
 import { chapter3 } from "@/data/chapter3";
 import { ModelLab } from "./ModelLab";
@@ -557,7 +557,11 @@ export function StudyShell() {
         l.title.toLowerCase().includes(q) ||
         l.shortTitle.toLowerCase().includes(q) ||
         l.oneLineTakeaway.toLowerCase().includes(q) ||
-        l.everydayAnalogy.title.toLowerCase().includes(q)
+        l.everydayAnalogy.title.toLowerCase().includes(q) ||
+        l.studyGuide?.note.toLowerCase().includes(q) ||
+        l.studyGuide?.sections.some((section) =>
+          section.label.toLowerCase().includes(q),
+        )
       ) {
         matches.push({
           lessonId: l.id,
@@ -924,11 +928,7 @@ export function StudyShell() {
             </nav>
             <a
               className="source-link"
-              href={
-                "https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/ch" +
-                String(chapter).padStart(2, "0") +
-                ".html"
-              }
+              href={chapterUrl(chapter)}
               target="_blank"
               rel="noreferrer"
             >

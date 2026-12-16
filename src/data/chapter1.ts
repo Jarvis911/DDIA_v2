@@ -27,7 +27,17 @@ export interface ComparisonRow {
   third?: string;
 }
 
+interface ReadingLink {
+  label: string;
+  url: string;
+}
+
 export interface Lesson {
+  studyGuide?: {
+    note: string;
+    sections: ReadingLink[];
+    furtherReading: ReadingLink;
+  };
   id: string;
   number: string;
   shortTitle: string;

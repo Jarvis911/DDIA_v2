@@ -30,7 +30,29 @@ Eight bilingual lessons follow the [public chapter outline](https://www.oreilly.
 
 ### Chapters 4–14
 
-Each chapter has four short bilingual lessons, worked examples, decision exercises, a numerical lab, eight flashcards, eight quiz questions and a printable review. These original notes cover selected topics from the public chapter outlines. See the chapter links in the guide for the full treatment.
+Each of the 44 bilingual lessons includes a reasoning note, a worked example, an ungraded self-check with immediate feedback and links to related sections in the [O’Reilly second edition](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/). Each chapter also includes a numerical lab, eight flashcards and a printable review.
+
+The graded quiz uses four independent scenarios per chapter, with two three-option questions per scenario. Explanations appear after submission. Question and option order are shared between English and Vietnamese. Historical high scores remain on the same eight-point scale across revisions.
+
+#### Editorial scope
+
+The cross-check used O’Reilly’s public chapter previews, headings and section identifiers. The scenarios and answer explanations are original teaching material. We did not verify against the full subscription text. Section links identify topics for further study and may require a subscription. The additional sources below illustrate specific technical or ethical issues.
+
+| Chapter | Reasoning tested | Supplementary source |
+| --- | --- | --- |
+| 4 | Write amplification, covering indexes, scan cost and recall | [RocksDB tuning](https://github.com/facebook/rocksdb/wiki/RocksDB-Tuning-Guide) |
+| 5 | Compatibility direction, reader defaults, retries and event retention | [Avro schema resolution](https://avro.apache.org/docs/1.12.0/specification/) |
+| 6 | Promotion, monotonic reads, offline edits and quorum assumptions | [Cassandra replication](https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html) |
+| 7 | Tenant load, monotonic keys, rebalancing and index freshness | [MongoDB shard keys](https://www.mongodb.com/docs/manual/core/sharding-choose-a-shard-key/) |
+| 8 | Atomicity boundaries, read skew, write skew and commit recovery | [PostgreSQL isolation](https://www.postgresql.org/docs/current/transaction-iso.html) |
+| 9 | Timeout ambiguity, clock uncertainty, fencing and fault models | [Kleppmann on locking](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html) |
+| 10 | Linearization, ID order, Raft commitment and conditional updates | [Raft §5.4.2](https://raft.github.io/raft.pdf) |
+| 11 | External sorting, task retries, join skew and temporal leakage | [Spark SQL tuning](https://spark.apache.org/docs/latest/sql-performance-tuning.html) |
+| 12 | Retention gaps, CDC, watermarks and replay of external effects | [Kafka delivery semantics](https://kafka.apache.org/41/design/design/) |
+| 13 | Replay boundaries, subscriptions, constraints and reconciliation | [Kleppmann on logs](https://martin.kleppmann.com/2015/05/27/logs-for-data-infrastructure.html) |
+| 14 | Error denominators, selective labels, consent and externalities | [NIST AI risk management](https://www.nist.gov/itl/ai-risk-management-framework) |
+
+Edit `src/data/cases.ts` for the bilingual case pairs, reading links and reasoning notes. Keys match lesson numbers. The ungraded exercises and glossary entries live in `src/data/units.ts`.
 
 ### Technical English
 

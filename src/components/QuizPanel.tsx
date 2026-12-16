@@ -38,7 +38,7 @@ export function QuizPanel({
   const total = questions.length;
 
   const correctCount = questions.filter(
-    (q) => answers[q.id] === q.correctIndex
+    (q) => answers[q.id] === q.correctIndex,
   ).length;
 
   const handleSelect = (qId: string, optionIdx: number) => {
@@ -63,13 +63,24 @@ export function QuizPanel({
           <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
             {t.title.replace("{chapter}", String(chapter))}
           </h2>
-          <p className="text-sm text-[var(--text-secondary)] mt-1">{t.subtitle}</p>
+          <p className="text-sm text-[var(--text-secondary)] mt-1">
+            {chapter >= 4
+              ? lang === "vi"
+                ? "4 tình huống mới, mỗi tình huống 2 câu. Chấm điểm để xem lời giải và mở lại bài liên quan."
+                : "Four original cases with two questions each. Submit for explanations and links back to each lesson."
+              : t.subtitle}
+          </p>
         </div>
         <div className="flex items-center gap-3">
           {bestScore !== null && (
             <div className="px-4 py-2 rounded-full bg-[var(--g-green-bg)] text-[var(--g-green-text)] text-xs font-semibold flex items-center gap-1.5">
               <Trophy className="w-4 h-4" />
-              {t.bestLabel} {bestScore}/{total}
+              {chapter >= 4
+                ? lang === "vi"
+                  ? "Cao nhất qua các phiên bản"
+                  : "All-time best"
+                : t.bestLabel}{" "}
+              {bestScore}/{total}
             </div>
           )}
           <div className="px-3.5 py-2 rounded-full bg-[var(--surface-container)] text-xs font-mono text-[var(--text-secondary)]">
@@ -90,7 +101,9 @@ export function QuizPanel({
             <div className="w-12 h-12 rounded-2xl bg-[var(--surface-canvas)] flex items-center justify-center shadow-sm">
               <Trophy
                 className={`w-6 h-6 ${
-                  correctCount >= 6 ? "text-[var(--g-green)]" : "text-[var(--g-yellow-text)]"
+                  correctCount >= 6
+                    ? "text-[var(--g-green)]"
+                    : "text-[var(--g-yellow-text)]"
                 }`}
               />
             </div>
@@ -130,7 +143,15 @@ export function QuizPanel({
                     {t.questionWord} {idx + 1} {t.ofWord} {total}
                   </span>
                   <p className="text-xs sm:text-sm text-[var(--text-secondary)] italic bg-[var(--surface-subtle)] px-3.5 py-2 rounded-xl border-l-3 border-[var(--g-blue)]">
-                    {t.scenarioPrefix} {q.scenario}
+                    {chapter >= 4 ? (
+                      <strong>
+                        {lang === "vi" ? "Tình huống" : "Case"}{" "}
+                        {Math.floor(idx / 2) + 1} ·{" "}
+                      </strong>
+                    ) : (
+                      t.scenarioPrefix + " "
+                    )}
+                    {q.scenario}
                   </p>
                   <h3 className="font-display text-base font-semibold text-[var(--text-primary)] pt-1">
                     {q.question}
@@ -160,6 +181,7 @@ export function QuizPanel({
                     <button
                       key={oIdx}
                       onClick={() => handleSelect(q.id, oIdx)}
+                      aria-pressed={isPicked}
                       disabled={submitted}
                       className={`w-full text-left p-3.5 rounded-xl border text-sm transition-all flex items-start gap-3 ${
                         submitted ? "cursor-default" : "cursor-pointer"
@@ -192,7 +214,9 @@ export function QuizPanel({
                     <strong className="block mb-0.5">
                       {isCorrect ? t.spotOn : t.takeaway}
                     </strong>
-                    <span className="text-[var(--text-secondary)]">{q.explanation}</span>
+                    <span className="text-[var(--text-secondary)]">
+                      {q.explanation}
+                    </span>
                   </div>
                   <button
                     onClick={() => onJumpToLesson(q.lessonId)}

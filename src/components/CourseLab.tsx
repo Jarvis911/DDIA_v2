@@ -92,8 +92,8 @@ export function CourseLab({ chapter, vi }: { chapter: number; vi: boolean }) {
     12: [
       t("Event time", "Thời gian sự kiện"),
       t(
-        "Minutes after 10:00 when a 09:59 event arrives. Assume the window is finalized at 10:05 and later arrivals are diverted.",
-        "Số phút sau 10:00 khi nhận sự kiện lúc 09:59. Cửa sổ chốt lúc 10:05, từ lúc đó sự kiện đến trễ được chuyển riêng.",
+        "Minutes after 10:00 when a 09:59 event arrives. Use a processing-time cutoff. Arrivals at or after 10:05 are diverted.",
+        "Số phút sau 10:00 khi nhận sự kiện lúc 09:59. Dùng giờ xử lý làm hạn chốt. Sự kiện đến từ 10:05 trở đi được chuyển riêng.",
       ),
       15,
       t("minutes in transit", "phút trên đường truyền") +

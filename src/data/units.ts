@@ -431,8 +431,8 @@ export const units: Record<number, Unit[]> = {
         "Hệ thống tiếp tục ghi trong lúc sao chép. Nên phát lại từ đâu?",
       ],
       good: [
-        "The snapshot’s recorded log position",
-        "Vị trí nhật ký ứng với ảnh chụp",
+        "The first entry not included in the snapshot",
+        "Mục nhật ký đầu tiên chưa có trong ảnh chụp",
       ],
       bad: ["The time the copy finished", "Thời điểm sao chép xong"],
       reason: [
@@ -549,8 +549,8 @@ export const units: Record<number, Unit[]> = {
     {
       title: ["Leaderless replication", "Sao chép không nút chủ"],
       takeaway: [
-        "A client or coordinator contacts several replicas. Overlapping read and write sets help discover recent versions but do not guarantee linearizability.",
-        "Máy khách hoặc bộ điều phối liên hệ nhiều bản sao. Tập đọc và ghi giao nhau giúp tìm bản mới nhưng chưa đảm bảo tính tuyến tính.",
+        "A client or coordinator contacts several replicas. Compare the latency of waiting for the required responses with a leader’s forwarding and acknowledgment path, especially across regions. Overlapping read and write sets help discover recent versions but do not guarantee linearizability.",
+        "Máy khách hoặc bộ điều phối liên hệ nhiều bản sao. Hãy so thời gian chờ đủ phản hồi với thời gian chuyển tiếp và xác nhận qua nút chính, nhất là giữa các vùng. Tập đọc và ghi giao nhau giúp tìm bản mới nhưng chưa bảo đảm tính tuyến tính hóa.",
       ],
       ideas: [
         {
@@ -634,8 +634,8 @@ export const units: Record<number, Unit[]> = {
         "Một khách chiếm 65% ghi trên cụm bốn nút.",
       ],
       result: [
-        "One shard per tenant puts at least 65% on one node. Split that tenant by a second key and measure fan-out.",
-        "Mỗi khách một mảnh dồn ít nhất 65% vào một nút. Chia khách lớn theo khóa phụ và đo số mảnh phải hỏi.",
+        "With one leader for the tenant shard, at least 65% of writes go to that leader. Split that tenant by a second key and measure fan-out.",
+        "Nếu mảnh của khách này có một nút chính, ít nhất 65% lần ghi dồn vào nút đó. Chia khách lớn theo khóa phụ và đo số mảnh phải hỏi.",
       ],
     },
     {
@@ -837,8 +837,8 @@ export const units: Record<number, Unit[]> = {
         "A và B có 80 và 20. Chuyển 30 dừng sau bước trừ.",
       ],
       result: [
-        "Abort restores 80 and 20. Commit yields 50 and 50. Both outcomes conserve the total of 100.",
-        "Hủy trả về 80 và 20. Cam kết cho 50 và 50. Cả hai giữ tổng 100.",
+        "Aborting restores 80 and 20. Committing just the debit leaves 50 and 20. Only a complete transfer yields 50 and 50.",
+        "Hủy giao dịch khôi phục 80 và 20. Chỉ cam kết bước trừ sẽ còn 50 và 20. Phải hoàn tất cả hai bước mới được 50 và 50.",
       ],
     },
     {
@@ -883,8 +883,8 @@ export const units: Record<number, Unit[]> = {
         "Hai yêu cầu đọc tồn kho 5 rồi mỗi bên ghi 4 sau khi bán một món.",
       ],
       result: [
-        "The final count should be 3. Use a guarded decrement or compare versions and retry.",
-        "Kết quả phải là 3. Dùng phép giảm có điều kiện hoặc so phiên bản và thử lại.",
+        "Both write 4, so one sale is missing from the count. The correct stock is 3. Use a guarded decrement or compare versions and retry.",
+        "Cả hai ghi 4 nên tồn kho chỉ phản ánh một lần bán. Kết quả đúng là 3. Dùng phép giảm có điều kiện hoặc so phiên bản và thử lại.",
       ],
     },
     {
@@ -1183,7 +1183,7 @@ export const units: Record<number, Unit[]> = {
   ],
   "10": [
     {
-      title: ["Linearizability", "Tính tuyến tính"],
+      title: ["Linearizability", "Tính tuyến tính hóa"],
       takeaway: [
         "Each operation appears to take effect at one point between invocation and response. A read starting after a completed write must respect it.",
         "Mỗi thao tác có hiệu lực tại một thời điểm giữa gọi và trả lời. Lần đọc bắt đầu sau khi ghi hoàn tất phải tôn trọng lần ghi đó.",
@@ -1191,7 +1191,7 @@ export const units: Record<number, Unit[]> = {
       ideas: [
         {
           word: "linearizability",
-          vi: "tính tuyến tính",
+          vi: "tính tuyến tính hóa",
           definition: [
             "Single-copy behavior respecting real-time precedence.",
             "Hành vi như một bản sao duy nhất tôn trọng thứ tự thời gian thực.",
@@ -1210,7 +1210,7 @@ export const units: Record<number, Unit[]> = {
       ],
       question: [
         "Only one side of a partition can reach the write quorum. How can the other side preserve linearizable reads without fresh evidence?",
-        "Chỉ một phía kết nối được tập đủ ghi. Phía còn lại giữ đọc tuyến tính thế nào khi thiếu bằng chứng mới?",
+        "Chỉ một phía kết nối được tập đủ ghi. Phía còn lại làm sao bảo đảm đọc tuyến tính hóa khi chưa xác nhận được dữ liệu mới nhất?",
       ],
       good: [
         "Block or reject uncertain reads",
@@ -1227,7 +1227,7 @@ export const units: Record<number, Unit[]> = {
       ],
       result: [
         "This violates linearizability. If the operations overlapped, the old value could have been valid.",
-        "Điều này vi phạm tuyến tính. Nếu hai thao tác chồng thời gian thì giá trị cũ có thể hợp lệ.",
+        "Điều này vi phạm tính tuyến tính hóa. Nếu hai thao tác chồng thời gian thì giá trị cũ có thể hợp lệ.",
       ],
     },
     {
@@ -1265,7 +1265,7 @@ export const units: Record<number, Unit[]> = {
       bad: ["6", "6"],
       reason: [
         "Take max(local, received) + 1. A larger number alone cannot prove causation or give a linearizable ID generator.",
-        "Lấy max(cục bộ, nhận) + 1. Số lớn hơn chưa chứng minh nhân quả hay tạo bộ cấp mã tuyến tính.",
+        "Lấy max(cục bộ, nhận) + 1. Số lớn hơn chưa chứng minh nhân quả hay tạo bộ cấp mã tuyến tính hóa.",
       ],
       setup: [
         "Two independent nodes both create logical time 12.",

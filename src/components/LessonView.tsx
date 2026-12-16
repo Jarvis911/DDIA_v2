@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import {
   CheckCircle2,
   Check,
@@ -89,6 +89,10 @@ export function LessonView({
       {lesson.diagramId === "exercise" ? (
         <section className="m3-card p-6 space-y-4" key={lesson.id}>
           <h2 className="text-xl font-semibold">
+            {vi ? "Cách phân tích" : "How to reason about it"}
+          </h2>
+          <p>{lesson.studyGuide?.note}</p>
+          <h2 className="text-xl font-semibold">
             {lesson.everydayAnalogy.title}
           </h2>
           <p>{lesson.everydayAnalogy.story}</p>
@@ -108,19 +112,48 @@ export function LessonView({
               {c.concreteExample}
             </p>
           ))}
-          <h2 className="text-xl font-semibold">
-            {vi ? "Tự kiểm tra" : "Check your understanding"}
-          </h2>
-          <p>{lesson.realWorldCase.companyContext}</p>
-          <details>
-            <summary className="cursor-pointer font-semibold text-[var(--g-blue-text)]">
-              {vi ? "Đối chiếu đáp án" : "Check your answer"}
-            </summary>
-            <p className="py-3">
-              <b>{lesson.realWorldCase.goodChoice}</b> ·{" "}
-              {lesson.realWorldCase.whyItWorks}
-            </p>
-          </details>
+          <SelfCheck lesson={lesson} vi={vi} />
+          {lesson.studyGuide && (
+            <details className="border-t border-[var(--line)] pt-4">
+              <summary className="cursor-pointer font-semibold">
+                {vi
+                  ? "Đối chiếu với DDIA · Ấn bản 2"
+                  : "Read alongside DDIA · 2nd edition"}
+              </summary>
+              <p className="text-sm text-[var(--text-secondary)] my-3">
+                {vi
+                  ? "Bài tập do nhóm biên soạn theo đề mục và phần xem trước công khai. O’Reilly có thể yêu cầu đăng nhập để đọc toàn văn."
+                  : "Original exercises based on public headings and previews. O’Reilly may require sign-in for full access."}
+              </p>
+              <ul className="space-y-2 text-sm">
+                {lesson.studyGuide.sections.map((section) => (
+                  <li key={section.url}>
+                    <a
+                      className="text-[var(--g-blue-text)] underline underline-offset-4"
+                      href={section.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {section.label} ↗
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-sm mt-4 font-medium">
+                {vi
+                  ? "Đọc thêm cho chương này"
+                  : "Further reading for this chapter"}
+              </p>
+              <a
+                className="text-sm text-[var(--g-blue-text)] underline underline-offset-4"
+                href={lesson.studyGuide.furtherReading.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {lesson.studyGuide.furtherReading.label} ↗
+              </a>
+            </details>
+          )}
         </section>
       ) : (
         <>
@@ -371,5 +404,51 @@ export function LessonView({
         )}
       </footer>
     </article>
+  );
+}
+
+function SelfCheck({ lesson, vi }: { lesson: Lesson; vi: boolean }) {
+  const [answer, setAnswer] = useState<number | null>(null);
+  const { companyContext, goodChoice, badChoice, whyItWorks } =
+    lesson.realWorldCase;
+  const [chapter, part] = lesson.number.split(".").map(Number);
+  const right = (chapter + part) % 2;
+  const options =
+    right === 0 ? [goodChoice, badChoice] : [badChoice, goodChoice];
+  return (
+    <div className="space-y-3 border-t border-[var(--line)] pt-5">
+      <h2 className="text-xl font-semibold">
+        {vi ? "Tự kiểm tra" : "Check your understanding"}
+      </h2>
+      <p>{companyContext}</p>
+      {options.map((option, i) => (
+        <button
+          key={i}
+          type="button"
+          aria-pressed={answer === i}
+          onClick={() => setAnswer(i)}
+          className="w-full text-left text-sm border border-[var(--line)] rounded-lg p-3 cursor-pointer hover:bg-[var(--surface-subtle)] aria-pressed:border-[var(--g-blue)] aria-pressed:bg-[var(--surface-subtle)]"
+        >
+          {i ? "B" : "A"} · {option}
+        </button>
+      ))}
+      <div aria-live="polite">
+        {answer !== null && (
+          <p className="text-sm leading-relaxed">
+            <strong>
+              {answer === right
+                ? vi
+                  ? "Chính xác."
+                  : "Correct."
+                : vi
+                  ? "Chưa đúng."
+                  : "Not quite."}{" "}
+              {goodChoice}
+            </strong>{" "}
+            · {whyItWorks}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
