@@ -19,7 +19,7 @@ export const BOOK_CHAPTERS_VI: BookChapter[] = [
     part: "Part I: Foundations of Data Systems",
     title: "Định nghĩa Yêu cầu Phi chức năng",
     subtitle: "Độ tin cậy, Khả năng mở rộng, Dễ bảo trì & Độ trễ p95/p99",
-    available: false,
+    available: true,
   },
   {
     number: 3,
@@ -111,23 +111,23 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
   {
     id: "thinking-in-tradeoffs",
     number: "1.1",
-    shortTitle: "Tư duy Đánh đổi",
-    title: "Không có Database hoàn hảo — Chỉ có sự Đánh đổi (Trade-Offs)",
+    shortTitle: "Tư duy đánh đổi",
+    title: "Tư duy đánh đổi",
     readTime: "4 phút",
     accent: "blue",
     oneLineTakeaway:
-      "Phần mềm hiện đại thường nghẽn ở DỮ LIỆU chứ không phải CPU — kiến trúc giỏi là chọn đúng sự đánh đổi phù hợp với bài toán của bạn, không phải đi tìm công cụ 'tốt nhất mọi mặt'.",
+      "Mỗi lựa chọn thiết kế đều có chi phí. Hãy bắt đầu từ nhu cầu của người dùng rồi xác định những gì hệ thống có thể đánh đổi.",
     tldr: [
-      "Ứng dụng nặng về dữ liệu (data-intensive) gặp khó ở khối lượng dữ liệu, độ phức tạp và tốc độ thay đổi — chứ không phải tính toán toán học nặng CPU.",
-      "Bạn hiếm khi tự viết database từ đầu; thay vào đó bạn ghép nhiều 'khối lego' (Database, Cache, Search Index, Message Queue, Batch/Stream) thành một hệ thống riêng.",
-      "Frontend (giao diện người dùng chạm vào) và Backend (API, logic nghiệp vụ, kho dữ liệu) ngày càng gắn chặt — app mượt cần thiết kế luồng dữ liệu xuyên suốt cả hai.",
-      "Mọi lợi ích đều có cái giá: muốn đọc nhanh hơn, scale lớn hơn hay linh hoạt hơn thường sẽ phải trả giá bằng độ phức tạp vận hành hoặc độ trễ đồng bộ.",
+      "Với ứng dụng chuyên xử lý dữ liệu, thách thức chính là khối lượng, độ phức tạp và tốc độ thay đổi của dữ liệu.",
+      "Cơ sở dữ liệu lưu đơn hàng, bộ nhớ đệm tăng tốc độ đọc và chỉ mục giúp khách tìm sản phẩm. Mỗi thành phần phục vụ một mục đích riêng.",
+      "Hãy theo dõi một thay đổi từ máy chủ đến màn hình. Khi giá vừa thay đổi, khách còn thấy giá cũ trong bao lâu?",
+      "Chỉ thêm thành phần mới khi lợi ích đủ bù cho công sức đồng bộ dữ liệu, duy trì dịch vụ và vận hành.",
     ],
     everydayAnalogy: {
       title: "Vận hành một quán phở đông khách giờ trưa",
       emoji: "🍜",
       story:
-        "Thử tưởng tượng nấu 200 bát phở chỉ bằng DUY NHẤT 1 cái nồi — chắc chắn thất bại! Một quán ăn chuyên nghiệp luôn chia nhỏ công cụ chuyên dụng: tủ đông để trữ nguyên liệu lâu dài, quầy sơ chế ngay cạnh bếp để gắp thịt trong 1 giây, bảng thực đơn để tra món nhanh, và thanh kẹp giấy order để phục vụ không phải đứng chờ bếp nấu xong mới quay ra bàn khác.",
+        "Quán phở trữ nguyên liệu trong kho lạnh và đặt từng phần nhỏ cạnh bếp. Đầu bếp phục vụ nhanh hơn, nhưng cần người bổ sung nguyên liệu và loại bỏ phần đã hết hạn.",
       mappings: [
         { realWorld: "Phòng ăn & nhân viên phục vụ", architecture: "Frontend (Web / Mobile App)" },
         { realWorld: "Kho đông & sổ thu chi", architecture: "Database (lưu trữ bền vững)" },
@@ -187,16 +187,16 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
     id: "oltp-vs-olap",
     number: "1.2",
     shortTitle: "OLTP vs OLAP",
-    title: "Hệ thống Vận hành (OLTP) vs Phân tích (OLAP)",
+    title: "Hệ thống giao dịch và phân tích",
     readTime: "6 phút",
     accent: "green",
     oneLineTakeaway:
-      "Tuyệt đối đừng chạy báo cáo thống kê khổng lồ trên database phục vụ khách hàng thật — OLTP và OLAP cần cách tổ chức lưu trữ trái ngược hoàn toàn nhau.",
+      "Thanh toán chỉ cập nhật vài bản ghi, còn báo cáo có thể quét hàng triệu dòng. Hãy đo mức tranh chấp tài nguyên để quyết định có cần tách hai luồng hay không.",
     tldr: [
       "OLTP (Vận hành) phục vụ người dùng trực tiếp: hàng triệu lượt đọc/ghi nhỏ xíu theo ID/khóa, cần phản hồi trong vài mili-giây.",
       "OLAP (Phân tích) phục vụ chuyên viên dữ liệu & lãnh đạo: quét hàng triệu dòng trên vài cột để tính tổng, trung bình, xu hướng kinh doanh.",
       "Dữ liệu chảy từ OLTP → OLAP qua các đường ống ETL/ELT vào Data Warehouse, Data Lake, hoặc mô hình mới nhất là Lakehouse.",
-      "Lưu trữ theo dòng (Row-oriented) thắng ở OLTP; lưu trữ theo cột (Column-oriented) thắng áp đảo ở OLAP.",
+      "Lưu theo hàng thường thuận tiện khi cập nhật từng bản ghi. Lưu theo cột giúp giảm dữ liệu cần đọc khi tổng hợp. Hệ thống lai HTAP có thể hỗ trợ cả hai nếu cách ly tài nguyên phù hợp.",
     ],
     everydayAnalogy: {
       title: "Máy tính tiền siêu thị vs Phòng Tài chính Tổng công ty",
@@ -284,12 +284,12 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
     mustRemember: [
       "OLTP = nhanh, nhỏ, phục vụ khách đang bấm app. OLAP = quét lớn, nhìn lịch sử, phục vụ ra quyết định kinh doanh.",
       "Lý do Data Lake bùng nổ: Object Storage (S3/GCS) siêu rẻ và chứa được dữ liệu phi cấu trúc (log, ảnh, dữ liệu AI) mà Warehouse truyền thống bó tay.",
-      "Lakehouse (Iceberg / Delta Lake) là cầu nối hiện đại của DDIA v2: giá rẻ như Data Lake + kỷ luật ACID như Data Warehouse.",
+      "Mở rộng · Iceberg và Delta Lake là các định dạng bảng. Công cụ truy vấn cần hỗ trợ giao thức giao dịch tương ứng.",
     ],
     commonPitfall: {
       title: "Dùng Read Replica làm Data Warehouse dài hạn",
       explanation:
-        "Trỏ báo cáo vào bản sao đọc (Read Replica) của Postgres chỉ chữa cháy được lúc đầu. Vì bản chất vẫn là lưu trữ theo dòng (row-oriented), khi bảng lên tới 500 triệu dòng nó vẫn chạy cực chậm và thậm chí làm trễ đồng bộ replication.",
+        "Bản sao đọc giúp tách tải báo cáo. Hãy đo thời gian truy vấn, độ trễ sao chép và yêu cầu về độ mới trước khi bổ sung kho phân tích.",
     },
     diagramId: "oltp-olap",
   },
@@ -297,15 +297,15 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
     id: "system-of-record-vs-derived",
     number: "1.3",
     shortTitle: "Dữ liệu Gốc vs Phái sinh",
-    title: "System of Record (Dữ liệu gốc) và Derived Data (Dữ liệu phái sinh)",
+    title: "Dữ liệu gốc và dữ liệu phái sinh",
     readTime: "5 phút",
     accent: "purple",
     oneLineTakeaway:
-      "Luôn giữ DUY NHẤT MỘT System of Record làm nguồn chân lý, còn Cache, Search Index hay Bảng báo cáo chỉ là Dữ liệu phái sinh có thể dựng lại bất cứ lúc nào.",
+      "Xác định nguồn chính thức cho từng loại dữ liệu. Sổ cái quản lý giao dịch thanh toán, còn dịch vụ kho quản lý số lượng tồn.",
     tldr: [
-      "System of Record (Nguồn chân lý / Source of Truth) giữ phiên bản chính thức, duy nhất của dữ liệu — được chuẩn hóa gọn gàng để không tự mâu thuẫn.",
+      "Hệ thống dữ liệu gốc quyết định giá trị đúng khi có xung đột. Mỗi miền nghiệp vụ có thể có nguồn chính thức riêng.",
       "Derived Data (Dữ liệu phái sinh) là mọi bản sao được biến đổi để đọc nhanh hơn: Redis cache, Elasticsearch, Materialized View, bảng analytics, đặc trưng AI.",
-      "Bài test vàng cực dễ nhớ: Nếu lỡ tay xóa sạch kho đó, bạn có dựng lại được từ kho khác không? Có = Derived Data. Không (mất vĩnh viễn!) = System of Record.",
+      "Muốn dựng lại dữ liệu phái sinh cần giữ đủ lịch sử nguồn và quy tắc biến đổi. Hãy kiểm thử quy trình này trước khi cần phục hồi.",
       "Giữ dữ liệu phái sinh luôn khớp khi dữ liệu gốc thay đổi là bài toán rất khó (tránh dual-write bằng tay; hãy dùng log thay đổi / CDC).",
     ],
     everydayAnalogy: {
@@ -325,7 +325,7 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
         name: "System of Record (Nguồn chân lý)",
         tag: "Bản gốc tối thượng",
         summary:
-          "Nơi duy nhất dữ liệu mới đi vào đầu tiên và là trọng tài cuối cùng khi có mâu thuẫn. Ưu tiên tuyệt đối cho độ bền vững, toàn vẹn dữ liệu và quy tắc schema chặt chẽ.",
+          "Nguồn chính thức cho từng dữ kiện giúp giải quyết mâu thuẫn. Cần quy định ai có thể sửa và cách khôi phục lịch sử.",
         concreteExample:
           "Bảng sổ cái số dư ngân hàng trong PostgreSQL hoặc Spanner — mọi lệnh nạp/rút đều được ghi nhận với đảm bảo ACID nghiêm ngặt.",
       },
@@ -343,7 +343,7 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
         summary:
           "Nếu code API tự ghi vào Postgres XONG tự gọi tiếp API ghi vào Elasticsearch ('dual writes'), chỉ cần server sập giữa chừng hoặc 2 yêu cầu chạy song song đến lệch thứ tự là hai bên sẽ vênh nhau vĩnh viễn!",
         concreteExample:
-          "Thay vì dual writes, dùng Change Data Capture (như Debezium đọc WAL log của Postgres đẩy vào Kafka) để mọi hệ thống phái sinh nhận thay đổi theo ĐÚNG một thứ tự duy nhất.",
+          "CDC phát các thay đổi đã cam kết. Kafka giữ thứ tự nhật ký trong từng phân vùng. Hãy đưa cùng một khóa vào cùng phân vùng và xử lý an toàn các sự kiện lặp.",
       },
     ],
     comparison: {
@@ -358,7 +358,7 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
         {
           dimension: "Nếu bị xóa sạch",
           left: "Thảm họa — mất dữ liệu vĩnh viễn",
-          right: "Gián đoạn tạm thời, nhưng dựng lại được 100%",
+          right: "Dựng lại được nếu còn đủ đầu vào và quy tắc",
         },
         {
           dimension: "Chuẩn hóa dữ liệu",
@@ -384,7 +384,7 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
       goodChoice:
         "Mọi thao tác sửa giá bắt buộc commit vào Postgres (System of Record), sau đó bắn luồng log có thứ tự (CDC) cập nhật Redis và Elasticsearch.",
       whyItWorks:
-        "Không bao giờ có chuyện web hiện giá 500k nhưng lúc thanh toán ra 800k vĩnh viễn — và nếu Elasticsearch bị lỗi index, chỉ cần chạy lại từ Postgres là sạch bong.",
+        "Kiểm tra giá tại nguồn chính thức khi thanh toán. Theo dõi độ trễ chỉ mục và đối soát giá cũ.",
     },
     mustRemember: [
       "Với mọi kho dữ liệu trong hệ thống, hãy luôn hỏi: 'Đây là System of Record hay Derived Data?' Đừng bao giờ nhập nhằng!",
@@ -402,16 +402,16 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
     id: "cloud-vs-self-hosting",
     number: "1.4",
     shortTitle: "Cloud vs Self-Hosting",
-    title: "Dùng Cloud hay Tự vận hành (Self-Hosting) & Kiến trúc Cloud-Native",
+    title: "Điện toán đám mây và tự vận hành",
     readTime: "6 phút",
     accent: "yellow",
     oneLineTakeaway:
-      "Siêu năng lực thật sự của Cloud không chỉ là thuê máy ảo — mà là khả năng co giãn tức thì, giảm gánh nặng vận hành, và TÁCH RỜI LƯU TRỮ KHỎI TÍNH TOÁN (Separation of Storage & Compute).",
+      "Dịch vụ được quản lý chuyển một phần việc cho nhà cung cấp. Nhóm của bạn vẫn chịu trách nhiệm về quyền truy cập, phục hồi dữ liệu và chi phí thay đổi.",
     tldr: [
       "Cloud cực mạnh về tốc độ ra mắt, tải lên xuống thất thường (elasticity), phủ sóng toàn cầu và giao hết việc nặng nhọc (vá lỗi, backup, failover) cho nhà cung cấp.",
       "Self-hosting (tự mua máy đặt datacenter) thắng về chi phí khi tải KHỔNG LỒ và ĐỀU ĐẶN 24/7 (tránh biên lợi nhuận Cloud & phí truyền mạng egress), hoặc khi cần kiểm soát phần cứng tuyệt đối.",
       "Kiến trúc Cloud-Native tách riêng Lưu trữ (Object Storage như S3/GCS siêu rẻ, siêu bền) khỏi Tính toán (Compute workers không trạng thái bật tắt trong vài giây, scale về 0 khi vắng khách).",
-      "Dịch vụ Cloud xếp tầng (IaaS → Managed PaaS → Serverless SaaS): lên tầng càng cao càng nhàn Ops, nhưng càng dễ bị phụ thuộc nhà cung cấp (vendor lock-in).",
+      "So sánh tổng chi phí sở hữu (TCO), gồm nhân sự, phần cứng, dự phòng, hỗ trợ, truyền dữ liệu và chuyển đổi. Kiểm tra phần việc được hợp đồng dịch vụ bao phủ.",
     ],
     everydayAnalogy: {
       title: "Đi Grab/Uber vs Tự mua xe hơi riêng",
@@ -493,7 +493,7 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
     },
     mustRemember: [
       "Tách rời Lưu trữ và Tính toán (Separation of Storage & Compute) là bước ngoặt kiến trúc lớn nhất của kỷ nguyên Cloud-Native trong DDIA v2.",
-      "Cloud tối ưu cho tốc độ phát triển và sự co giãn; Self-hosting tối ưu cho đơn giá dài hạn khi tải khổng lồ và ổn định.",
+      "Thử khôi phục và xuất dữ liệu. API độc quyền và thời gian truyền dài có thể khiến việc rời nhà cung cấp rất tốn kém dù hóa đơn tháng thấp.",
       "Cẩn thận các chi phí ẩn của Cloud: phí truyền dữ liệu xuyên vùng / internet (egress) và quên tắt cluster compute chạy 24/7.",
     ],
     commonPitfall: {
@@ -506,15 +506,15 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
   {
     id: "distributed-vs-single-node",
     number: "1.5",
-    shortTitle: "Phân tán vs 1 Máy",
-    title: "Hệ thống Phân tán (Distributed) vs Một máy (Single-Node)",
+    shortTitle: "Phân tán và đơn máy",
+    title: "Hệ phân tán và hệ đơn máy",
     readTime: "6 phút",
     accent: "red",
     oneLineTakeaway:
-      "ĐỪNG xây hệ thống phân tán chừng nào 1 máy chủ mạnh vẫn còn gánh được — phân tán kéo theo độ phức tạp khủng khiếp về lỗi mạng và lỗi bán phần.",
+      "Đánh giá sức chứa, độ sẵn sàng và giới hạn địa lý trước khi phân tán dịch vụ. Mỗi kết nối mạng tạo thêm khả năng xảy ra lỗi.",
     tldr: [
       "Một máy chủ đơn thời nay là 'quái vật': hơn 100 lõi CPU, hàng Terabyte RAM và ổ NVMe siêu nhanh — dư sức gánh traffic lớn hơn hầu hết các app từng chạm tới.",
-      "Chỉ có đúng 3 lý do chính đáng để phân tán: (1) Vượt quá sức chứa 1 máy, (2) Chịu lỗi / luôn online khi 1 máy hoặc datacenter sập, (3) Giảm độ trễ địa lý xuyên châu lục.",
+      "Ba động lực phổ biến là mở rộng quy mô, chịu lỗi và giảm độ trễ cho người dùng ở xa.",
       "Ác mộng của hệ phân tán là Lỗi bán phần (Partial Failure): gói tin bị trễ hoặc rớt, đồng hồ lệch nhau, một máy bị treo trong khi các máy khác vẫn chạy.",
       "Microservices bản chất là công cụ mở rộng TỔ CHỨC (cho đội ngũ đông kỹ sư deploy độc lập) — chứ KHÔNG phải phép màu giúp app chạy nhanh hơn!",
     ],
@@ -540,7 +540,7 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
           "Stack Overflow từng phục vụ hàng trăm triệu lượt xem mỗi tháng chỉ trên vài máy chủ SQL Server cấu hình mạnh — cực đơn giản, siêu nhanh và cực dễ debug.",
       },
       {
-        name: "3 Lý do Thật sự Phải Phân tán",
+        name: "Ba động lực phân tán",
         tag: "Khi nào cần Scale-Out",
         summary:
           "(1) Dữ liệu/tải vượt quá chiếc máy mạnh nhất có thể mua. (2) Chịu lỗi (Fault Tolerance): app vẫn sống khi 1 server hoặc cả vùng AWS gặp sự cố. (3) Độ trễ địa lý: đặt bản sao ở Tokyo và Frankfurt để khách không phải chờ ánh sáng chạy vòng quanh trái đất.",
@@ -551,7 +551,7 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
         name: "Microservices, Serverless & Siêu máy tính vs Cloud",
         tag: "Góc nhìn DDIA v2",
         summary:
-          "Microservices giúp 200 kỹ sư ship code không giẫm chân nhau, nhưng phải đánh đổi lời gọi hàm nội bộ siêu nhanh bằng lời gọi mạng chập chờn. Ngoài ra, khác với Siêu máy tính (HPC — lỗi thì tạm dừng rồi chạy lại từ checkpoint), hệ dữ liệu Cloud chạy trên phần cứng phổ thông và PHẢI luôn hoạt động 24/7 dù máy hỏng liên tục.",
+          "Microservices thay lời gọi nội bộ bằng phụ thuộc mạng để các nhóm triển khai độc lập. Serverless giao việc cấp tài nguyên cho nền tảng nhưng có giới hạn và độ trễ khởi động nguội. Tác vụ siêu máy tính theo lô có thể chạy lại từ điểm kiểm tra, trong khi dịch vụ trực tuyến thường phải tiếp tục phục vụ khi có lỗi.",
         concreteExample:
           "Tách một app startup 5 người thành 15 microservices biến lỗi sửa 1 dòng code thành cơn ác mộng deploy 4 dịch vụ và dò log phân tán.",
       },
@@ -594,11 +594,11 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
       goodChoice:
         "Xây kiến trúc Modular Monolith gọn gàng + 1 Postgres Managed (có standby dự phòng tự động để chịu lỗi) và nâng cấp cấu hình máy khi cần.",
       whyItWorks:
-        "50 GB nằm gọn lỏn trong RAM của 1 chiếc server! Team vừa có độ sẵn sàng 99.95% nhờ standby, vừa tiết kiệm hàng năm trời né được ác mộng hệ phân tán.",
+        "Một máy đủ chứa dữ liệu. Hãy kiểm thử chuyển đổi dự phòng và đo thời gian gián đoạn trước khi cam kết mức sẵn sàng.",
     },
     mustRemember: [
-      "Quy tắc số 1 của hệ phân tán: đừng phân tán trừ khi thực sự cần Quy mô (Scale), Chịu lỗi (Fault Tolerance), hoặc Độ trễ địa lý (Geo-Latency).",
-      "Hệ 1 máy chết toàn bộ; hệ phân tán chết TỪNG PHẦN (partial failure) — chính sự mập mờ đó làm nó cực khó thiết kế.",
+      "Yêu cầu hết hạn có thể do thao tác thất bại hoặc chỉ do phản hồi bị mất.",
+      "Cân nhắc quy mô, khả năng phục hồi và độ trễ địa lý cùng chi phí phối hợp giữa các máy.",
       "Microservices giải quyết bài toán tổ chức (tách team làm việc độc lập), không phải phép thuật tăng tốc độ phần mềm.",
     ],
     commonPitfall: {
@@ -611,14 +611,14 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
   {
     id: "law-and-society",
     number: "1.6",
-    shortTitle: "Pháp lý, Bảo mật & Xã hội",
-    title: "Hệ thống Dữ liệu, Pháp luật và Trách nhiệm Xã hội",
+    shortTitle: "Pháp luật và xã hội",
+    title: "Dữ liệu, pháp luật và xã hội",
     readTime: "5 phút",
     accent: "blue",
     oneLineTakeaway:
       "Dữ liệu không chỉ là những con số 0 và 1 — các đạo luật như GDPR, quy định lưu trữ trong nước và đạo đức dữ liệu tác động trực tiếp đến cách bạn thiết kế kiến trúc.",
     tldr: [
-      "Luật bảo vệ dữ liệu (GDPR ở châu Âu, CCPA ở California, Nghị định 13 ở Việt Nam) trao cho người dùng quyền xem, xuất và YÊU CẦU XÓA dữ liệu cá nhân.",
+      "Quyền truy cập, chuyển và xóa dữ liệu phụ thuộc phạm vi pháp lý và mục đích. GDPR có ngoại lệ đối với quyền xóa, chẳng hạn một số nghĩa vụ lưu trữ theo luật.",
       "Xóa 1 người dùng ('Quyền được lãng quên') cực khó về mặt kiến trúc khi thông tin của họ đã bị nhân bản sang Cache, Data Warehouse, Kafka log, bản Backup và mô hình AI!",
       "Quy định Cư trú Dữ liệu (Data Residency) thường yêu cầu dữ liệu công dân nước nào phải nằm vật lý trong lãnh thổ nước đó — ảnh hưởng trực tiếp đến thiết kế Sharding đa vùng.",
       "Dữ liệu an toàn nhất là dữ liệu bạn không thu thập thừa: áp dụng Tối thiểu hóa dữ liệu (Data Minimization), mã hóa và phân quyền tối thiểu ngay từ ngày đầu.",
@@ -642,7 +642,7 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
         summary:
           "Xóa 1 dòng trong Postgres thì dễ — cho tới khi bạn nhận ra email của user đó còn nằm trong Kafka log, file Parquet trên S3, Elasticsearch, bản backup 30 ngày và Snowflake!",
         concreteExample:
-          "Mẫu kiến trúc thông minh: Crypto-Shredding — mã hóa thông tin cá nhân (PII) của mỗi user bằng 1 khóa mã hóa riêng lưu trong Key Vault. Khi user yêu cầu xóa, chỉ cần hủy chiếc khóa đó — mọi bản sao trong backup cũ lập tức biến thành chuỗi ký tự vô nghĩa!",
+          "Mở rộng · Hủy khóa chỉ bảo vệ bản mã khi mọi bản khóa sử dụng được đều bị hủy không thể phục hồi. Phải kiểm tra riêng dữ liệu xuất dạng rõ và mã định danh.",
       },
       {
         name: "Cư trú Dữ liệu & Chủ quyền Số (Data Residency)",
@@ -666,14 +666,14 @@ export const CHAPTER_1_LESSONS_VI: Lesson[] = [
       badChoice:
         "Ghi thẳng email, tọa độ GPS và triệu chứng bệnh bằng chữ thường vào file log phân tích rồi đẩy hết về 1 kho S3 ở Mỹ lưu vĩnh viễn.",
       goodChoice:
-        "Tách riêng thông tin định danh (PII) vào kho mã hóa theo vùng (dữ liệu EU ở lại EU), dùng mã ID ẩn danh trong log/analytics, và cài lịch tự động hết hạn dữ liệu cũ.",
+        "Tách riêng thông tin định danh (PII) vào kho mã hóa theo vùng (dữ liệu EU ở lại EU), dùng mã ID giả danh trong log/analytics, và cài lịch tự động hết hạn dữ liệu cũ.",
       whyItWorks:
-        "Đội phân tích vẫn thống kê xu hướng sản phẩm bình thường, trong khi yêu cầu xóa dữ liệu GDPR hoàn tất trong vài giây và giảm tối đa thiệt hại nếu có sự cố bảo mật.",
+        "Mã giả danh vẫn có thể liên kết với cá nhân. Kiểm tra các bản sao, ghi nhận kết quả và ngăn dữ liệu đã xóa xuất hiện lại sau khi khôi phục.",
     },
     mustRemember: [
       "Hãy tính trước bài toán XÓA dữ liệu và CƯ TRÚ dữ liệu (Data Residency) ngay từ đầu — chắp vá sau khi đã nhân bản ra 20 kho dữ liệu là cực hình.",
-      "Tối thiểu hóa dữ liệu là lá chắn tốt nhất: bạn không thể làm lộ hay bị phạt vì những dữ liệu nhạy cảm mà bạn chưa từng lưu.",
-      "Tách rời PII (thông tin nhận dạng cá nhân) khỏi dữ liệu phân tích bằng ID ẩn danh hoặc kỹ thuật Crypto-Shredding.",
+      "Hạn chế thu thập và thời gian lưu thông tin nhạy cảm. Kiểm kê cả nhật ký và dữ liệu xuất.",
+      "Lịch sử vị trí dùng để điều phối có thể trở thành công cụ giám sát nhân viên. Hạn chế độ chính xác, thời gian lưu, mục đích dùng lại và cho phép khiếu nại quyết định.",
     ],
     commonPitfall: {
       title: "In thông tin cá nhân thẳng vào Log ứng dụng",
@@ -738,7 +738,7 @@ export const CHAPTER_1_FLASHCARDS_VI: Flashcard[] = [
     lessonId: "system-of-record-vs-derived",
     topic: "Đồng bộ dữ liệu",
     front: "Tại sao 'dual writes' (code API tự ghi đồng thời vào cả Postgres và Elasticsearch) lại nguy hiểm?",
-    back: "Nếu 1 bên lỗi giữa chừng hoặc 2 yêu cầu chạy song song đến lệch thứ tự, hai kho dữ liệu sẽ âm thầm sai lệch nhau vĩnh viễn. Dùng Change Data Capture (CDC) giải quyết triệt để vấn đề này.",
+    back: "Lỗi giữa hai lần ghi khiến dữ liệu lệch nhau. CDC giúp truyền thay đổi đã cam kết, nhưng bên nhận vẫn phải xử lý trùng lặp và thứ tự theo khóa.",
     memoryHook: "Hai cú ghi song song = tranh chấp thứ tự & lệch dữ liệu âm thầm.",
   },
   {
@@ -761,7 +761,7 @@ export const CHAPTER_1_FLASHCARDS_VI: Flashcard[] = [
     id: "fc-10",
     lessonId: "distributed-vs-single-node",
     topic: "Phân tán",
-    front: "3 lý do duy nhất thực sự thuyết phục để chuyển từ 1 máy (Single-Node) sang Hệ thống Phân tán là gì?",
+    front: "Ba lý do phổ biến để phân tán dịch vụ là gì?",
     back: "1) Quy mô vượt giới hạn 1 máy mạnh nhất, 2) Chịu lỗi / luôn online khi hỏng máy hoặc sập datacenter, 3) Giảm độ trễ địa lý (đặt dữ liệu gần user toàn cầu).",
     memoryHook: "3 chữ S: Scale (Quy mô), Survival (Sống sót), Speed-of-light (Tốc độ ánh sáng).",
   },
@@ -778,7 +778,7 @@ export const CHAPTER_1_FLASHCARDS_VI: Flashcard[] = [
     lessonId: "law-and-society",
     topic: "Bảo mật & Xóa dữ liệu",
     front: "Kỹ thuật 'Crypto-Shredding' giúp thực hiện Quyền xóa dữ liệu (GDPR) trên cả bản backup như thế nào?",
-    back: "Mã hóa dữ liệu cá nhân của mỗi user bằng 1 khóa riêng. Khi user yêu cầu xóa, chỉ cần hủy chiếc khóa đó — mọi bản sao lưu cũ trong kho backup lập tức không thể giải mã được nữa.",
+    back: "Hủy mọi bản khóa có thể phục hồi. Chỉ dữ liệu mã hóa riêng bằng khóa đó mất khả năng truy cập. Kiểm tra cả bản rõ và định danh khác.",
     memoryHook: "Vứt chìa khóa duy nhất đi thay vì đi đập phá 100 chiếc két sắt.",
   },
 ];
@@ -863,7 +863,7 @@ export const CHAPTER_1_QUIZ_VI: QuizQuestion[] = [
     ],
     correctIndex: 1,
     explanation:
-      "Hai lệnh ghi song song (dual writes) có thể đến hai kho dữ liệu theo thứ tự ngược nhau hoặc rớt một bên. Dùng CDC đọc từ log có thứ tự của System of Record đảm bảo mọi kho phái sinh cập nhật đúng thứ tự tuyệt đối.",
+      "Nhật ký thay đổi giúp bỏ lần ghi thứ hai tại ứng dụng. Giữ thứ tự theo khóa và loại phiên bản cũ. Riêng CDC không đảm bảo thứ tự toàn cục.",
   },
   {
     id: "q-6",
@@ -890,12 +890,12 @@ export const CHAPTER_1_QUIZ_VI: QuizQuestion[] = [
     options: [
       "Giải nén từng file backup 90 ngày rồi sửa xóa thủ công bằng tay",
       "Nói với khách rằng bản backup không tính và bỏ qua các kho phái sinh",
-      "Tách PII sau mã ID ẩn danh và mã hóa PII mỗi user bằng khóa riêng có thể hủy (Crypto-Shredding) kết hợp luồng xóa tự động",
+      "Tách PII sau mã ID giả danh và mã hóa PII mỗi user bằng khóa riêng có thể hủy (Crypto-Shredding) kết hợp luồng xóa tự động",
       "Ngừng sao lưu (backup) database hoàn toàn",
     ],
     correctIndex: 2,
     explanation:
-      "Giữ bảng phân tích ẩn danh qua ID và mã hóa PII bằng khóa riêng từng user (Crypto-Shredding) giúp bạn vô hiệu hóa dữ liệu cá nhân trên cả bản backup bất biến mà không làm hỏng báo cáo tổng hợp.",
+      "Tách dữ liệu định danh, kiểm chứng việc xóa ở từng kho và xét ngoại lệ lưu trữ. Hủy khóa chỉ tác động đến bản mã được bảo vệ bằng khóa đó.",
   },
   {
     id: "q-8",

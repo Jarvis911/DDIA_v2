@@ -9,11 +9,12 @@ import {
   ArrowRight,
   BookOpen,
 } from "lucide-react";
-import { CHAPTER_1_QUIZ } from "@/data/chapter1";
-import { CHAPTER_1_QUIZ_VI } from "@/data/chapter1.vi";
+import type { QuizQuestion } from "@/data/chapter1";
 import { UI_STRINGS, type Lang } from "@/data/i18n";
 
 interface QuizPanelProps {
+  questions: QuizQuestion[];
+  chapter: number;
   lang: Lang;
   bestScore: number | null;
   onCompleteQuiz: (score: number) => void;
@@ -21,12 +22,13 @@ interface QuizPanelProps {
 }
 
 export function QuizPanel({
+  questions,
+  chapter,
   lang,
   bestScore,
   onCompleteQuiz,
   onJumpToLesson,
 }: QuizPanelProps) {
-  const questions = lang === "vi" ? CHAPTER_1_QUIZ_VI : CHAPTER_1_QUIZ;
   const t = UI_STRINGS[lang].quiz;
 
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -59,7 +61,7 @@ export function QuizPanel({
       <div className="m3-card p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-display text-xl font-bold text-[var(--text-primary)]">
-            {t.title}
+            {t.title.replace("{chapter}", String(chapter))}
           </h2>
           <p className="text-sm text-[var(--text-secondary)] mt-1">{t.subtitle}</p>
         </div>
@@ -99,7 +101,7 @@ export function QuizPanel({
               </h3>
               <p className="text-sm text-[var(--text-secondary)]">
                 {correctCount === total
-                  ? t.msgPerfect
+                  ? t.msgPerfect.replace("{chapter}", String(chapter))
                   : correctCount >= 6
                     ? t.msgGood
                     : t.msgTryAgain}

@@ -3,18 +3,20 @@
 import React from "react";
 import {
   CheckCircle2,
-  Circle,
+  Check,
+  Timer,
   Clock,
   Lightbulb,
   AlertTriangle,
-  Sparkles,
   ArrowRight,
   ArrowLeft,
   XCircle,
-  BookOpen,
+  MessagesSquare,
 } from "lucide-react";
 import type { Lesson } from "@/data/chapter1";
 import { UI_STRINGS, type Lang } from "@/data/i18n";
+import { ArchitectureArt } from "./ArchitectureArt";
+import { RequirementsLab } from "./RequirementsLab";
 import { LessonDiagram } from "./LessonDiagram";
 
 interface LessonViewProps {
@@ -29,37 +31,6 @@ interface LessonViewProps {
   onOpenLab: () => void;
 }
 
-const accentStyles: Record<
-  Lesson["accent"],
-  { pillBg: string; pillText: string; border: string }
-> = {
-  blue: {
-    pillBg: "var(--g-blue-bg)",
-    pillText: "var(--g-blue-text)",
-    border: "var(--g-blue)",
-  },
-  green: {
-    pillBg: "var(--g-green-bg)",
-    pillText: "var(--g-green-text)",
-    border: "var(--g-green)",
-  },
-  yellow: {
-    pillBg: "var(--g-yellow-bg)",
-    pillText: "var(--g-yellow-text)",
-    border: "var(--g-yellow)",
-  },
-  red: {
-    pillBg: "var(--g-red-bg)",
-    pillText: "var(--g-red-text)",
-    border: "var(--g-red)",
-  },
-  purple: {
-    pillBg: "var(--g-purple-bg)",
-    pillText: "var(--g-purple-text)",
-    border: "var(--g-purple)",
-  },
-};
-
 export function LessonView({
   lang,
   lesson,
@@ -71,103 +42,54 @@ export function LessonView({
   onNext,
   onOpenLab,
 }: LessonViewProps) {
-  const accent = accentStyles[lesson.accent];
   const t = UI_STRINGS[lang].lesson;
-
+  const vi = lang === "vi";
   return (
-    <article className="space-y-6 pb-8">
-      {/* Lesson Header Card */}
-      <header className="m3-card p-6 sm:p-8 relative overflow-hidden">
-        <div
-          className="absolute top-0 left-0 right-0 h-1"
-          style={{ backgroundColor: accent.border }}
-        />
-
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className="px-3 py-1 rounded-full text-xs font-semibold font-mono"
-              style={{ backgroundColor: accent.pillBg, color: accent.pillText }}
-            >
-              {t.lessonWord} {lesson.number} • {lessonIndex + 1} {t.ofWord} {totalLessons}
-            </span>
-            <span className="px-3 py-1 rounded-full text-xs font-medium bg-[var(--surface-container)] text-[var(--text-secondary)] flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" /> {lesson.readTime} {t.readSuffix}
-            </span>
+    <article className="lesson pb-8">
+      <header className="lesson-cover">
+        <div>
+          <div className="cover-meta">
+            <Clock size={15} />
+            {lesson.readTime} {t.readSuffix}
           </div>
-
+          <h1>{lesson.title}</h1>
           <button
+            className="primary"
+            aria-pressed={isCompleted}
             onClick={() => onToggleComplete(lesson.id)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
-              isCompleted
-                ? "bg-[var(--g-green-bg)] text-[var(--g-green-text)] border border-[var(--g-green)]/30"
-                : "bg-[var(--surface-container)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-            }`}
           >
-            {isCompleted ? (
-              <>
-                <CheckCircle2 className="w-4 h-4 text-[var(--g-green)]" /> {t.completed}
-              </>
-            ) : (
-              <>
-                <Circle className="w-4 h-4" /> {t.markAsRead}
-              </>
-            )}
+            {isCompleted ? <CheckCircle2 size={17} /> : <Check size={17} />}
+            {isCompleted ? t.completed : t.markAsRead}
           </button>
         </div>
-
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)] leading-tight">
-          {lesson.title}
-        </h1>
-
-        {/* One-line Golden Summary */}
-        <div
-          className="mt-5 p-4 rounded-2xl border-l-4"
-          style={{
-            backgroundColor: accent.pillBg,
-            borderLeftColor: accent.border,
-          }}
-        >
-          <div
-            className="text-[11px] font-bold uppercase tracking-wider mb-1 flex items-center gap-1.5"
-            style={{ color: accent.pillText }}
-          >
-            <Sparkles className="w-3.5 h-3.5" /> {t.oneThingHeading}
-          </div>
-          <p className="text-sm sm:text-base font-medium text-[var(--text-primary)] leading-relaxed">
-            {lesson.oneLineTakeaway}
-          </p>
-        </div>
+        <ArchitectureArt chapter={lesson.number[0]} />
       </header>
-
-      {/* 60-Second TL;DR */}
-      <section className="m3-card p-5 sm:p-6">
-        <div className="flex items-center gap-2 mb-3.5">
-          <BookOpen className="w-4 h-4 text-[var(--g-blue)]" />
-          <h2 className="font-display text-base font-bold text-[var(--text-primary)]">
-            {t.tldrHeading}
-          </h2>
+      <section className="takeaway">
+        <Lightbulb size={22} />
+        <div>
+          <h2>{vi ? "Ý chính" : "Key takeaway"}</h2>
+          <p>{lesson.oneLineTakeaway}</p>
         </div>
-        <ul className="space-y-2.5">
-          {lesson.tldr.map((bullet, idx) => (
-            <li
-              key={idx}
-              className="flex items-start gap-3 text-sm text-[var(--text-secondary)] leading-relaxed"
-            >
-              <span className="w-5 h-5 rounded-full bg-[var(--g-blue-bg)] text-[var(--g-blue-text)] text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
-                {idx + 1}
-              </span>
-              <span>{bullet}</span>
+      </section>
+      <section className="brief">
+        <h2>
+          <Timer size={21} />
+          {vi ? "Tóm tắt trong 60 giây" : "60-second summary"}
+        </h2>
+        <ol>
+          {lesson.tldr.map((text, i) => (
+            <li key={i}>
+              <span>{i + 1}</span>
+              <p>{text}</p>
             </li>
           ))}
-        </ul>
+        </ol>
       </section>
-
       {/* Everyday Real-World Analogy */}
       <section className="m3-card p-5 sm:p-6 bg-[var(--surface-subtle)]">
         <div className="flex items-start gap-3.5 mb-4">
           <div className="w-11 h-11 rounded-2xl bg-[var(--surface-canvas)] border border-[var(--border-hairline)] flex items-center justify-center text-2xl shrink-0 shadow-xs">
-            {lesson.everydayAnalogy.emoji}
+            <MessagesSquare className="text-[var(--g-blue)]" />
           </div>
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--g-green)]">
@@ -203,7 +125,11 @@ export function LessonView({
 
       {/* Custom Interactive Diagram */}
       <section>
-        <LessonDiagram diagramId={lesson.diagramId} lang={lang} />
+        {lesson.diagramId === "requirements" ? (
+          <RequirementsLab key={lesson.id} lang={lang} lesson={lesson} />
+        ) : (
+          <LessonDiagram diagramId={lesson.diagramId} lang={lang} />
+        )}
       </section>
 
       {/* Core Concepts Breakdown */}
@@ -213,7 +139,10 @@ export function LessonView({
         </h2>
         <div className="grid grid-cols-1 gap-4">
           {lesson.coreConcepts.map((concept) => (
-            <div key={concept.name} className="m3-card m3-card-interactive p-5 sm:p-6">
+            <div
+              key={concept.name}
+              className="m3-card m3-card-interactive p-5 sm:p-6"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                 <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
                   {concept.name}
@@ -258,12 +187,19 @@ export function LessonView({
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)]">
               {lesson.comparison.rows.map((row) => (
-                <tr key={row.dimension} className="hover:bg-[var(--surface-subtle)]/60">
+                <tr
+                  key={row.dimension}
+                  className="hover:bg-[var(--surface-subtle)]/60"
+                >
                   <td className="py-3 pr-4 font-semibold text-[var(--text-primary)]">
                     {row.dimension}
                   </td>
-                  <td className="py-3 px-4 text-[var(--text-secondary)]">{row.left}</td>
-                  <td className="py-3 pl-4 text-[var(--text-secondary)]">{row.right}</td>
+                  <td className="py-3 px-4 text-[var(--text-secondary)]">
+                    {row.left}
+                  </td>
+                  <td className="py-3 pl-4 text-[var(--text-secondary)]">
+                    {row.right}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -303,7 +239,9 @@ export function LessonView({
         </div>
 
         <p className="text-xs sm:text-sm text-[var(--text-secondary)] bg-[var(--surface-subtle)] px-4 py-3 rounded-xl">
-          <strong className="text-[var(--text-primary)]">{t.whyItWorks} </strong>
+          <strong className="text-[var(--text-primary)]">
+            {t.whyItWorks}{" "}
+          </strong>
           {lesson.realWorldCase.whyItWorks}
         </p>
       </section>
@@ -378,7 +316,12 @@ export function LessonView({
             }}
             className="px-5 py-2.5 rounded-full bg-[var(--g-green)] hover:opacity-95 text-[var(--g-on-primary)] text-sm font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
-            {t.tryLab} <ArrowRight className="w-4 h-4" />
+            {lesson.diagramId === "requirements"
+              ? lang === "vi"
+                ? "Thực hành"
+                : "Try the lab"
+              : t.tryLab}{" "}
+            <ArrowRight className="w-4 h-4" />
           </button>
         )}
       </footer>

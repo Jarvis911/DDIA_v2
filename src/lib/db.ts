@@ -28,6 +28,7 @@ export function ensureProgressTable(): Promise<void> {
           preferred_lang TEXT NOT NULL DEFAULT 'en',
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        ALTER TABLE user_progress ADD COLUMN IF NOT EXISTS chapter2_score INTEGER;
       `)
       .then(() => undefined)
       .catch((err) => {

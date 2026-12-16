@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  useCallback,
+} from "react";
 import {
   BookOpen,
   Sliders,
@@ -14,12 +20,14 @@ import {
   X,
   CheckCircle2,
   Lock,
-  Sparkles,
+  ArrowUpRight,
+  Library,
+  NotebookText,
+  Globe2,
+  ChevronLeft,
   ChevronRight,
   ChevronDown,
   Trophy,
-  Languages,
-  LogIn,
   LogOut,
   Cloud,
   CloudOff,
@@ -34,10 +42,15 @@ import {
 } from "@/data/chapter1";
 import {
   BOOK_CHAPTERS_VI,
+  CHAPTER_1_FLASHCARDS_VI,
+  CHAPTER_1_QUIZ_VI,
   CHAPTER_1_LESSONS_VI,
 } from "@/data/chapter1.vi";
 import { UI_STRINGS, type Lang } from "@/data/i18n";
+import { chapter2 } from "@/data/chapter2";
+import { RequirementsLab, RequirementsSummary } from "./RequirementsLab";
 import { authClient } from "@/lib/auth-client";
+import { Vocabulary } from "./Vocabulary";
 import { LessonView } from "./LessonView";
 import { TradeOffLab } from "./TradeOffLab";
 import { FlashcardDeck } from "./FlashcardDeck";
@@ -54,12 +67,14 @@ const LANG_STORAGE_KEY = "ddia-lang";
 interface ProgressState {
   completedLessons: string[];
   masteredCards: string[];
+  chapter2Score: number | null;
   bestQuizScore: number | null;
 }
 
 const EMPTY_PROGRESS: ProgressState = {
   completedLessons: [],
   masteredCards: [],
+  chapter2Score: null,
   bestQuizScore: null,
 };
 
@@ -75,6 +90,8 @@ function readLocalProgress(key: string): ProgressState {
       masteredCards: Array.isArray(parsed.masteredCards)
         ? parsed.masteredCards
         : [],
+      chapter2Score:
+        typeof parsed.chapter2Score === "number" ? parsed.chapter2Score : null,
       bestQuizScore:
         typeof parsed.bestQuizScore === "number" ? parsed.bestQuizScore : null,
     };
@@ -87,15 +104,17 @@ function hasAnyProgress(p: ProgressState): boolean {
   return (
     p.completedLessons.length > 0 ||
     p.masteredCards.length > 0 ||
+    p.chapter2Score !== null ||
     p.bestQuizScore !== null
   );
 }
 
 export function StudyShell() {
+  const [vocab, setVocab] = useState(false);
   const [lang, setLang] = useState<Lang>("en");
   const [activeTab, setActiveTab] = useState<ModeTab>("guide");
   const [activeLessonId, setActiveLessonId] = useState<string>(
-    CHAPTER_1_LESSONS[0].id
+    CHAPTER_1_LESSONS[0].id,
   );
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [roadmapExpanded, setRoadmapExpanded] = useState(false);
@@ -118,13 +137,57 @@ export function StudyShell() {
 
   const t = UI_STRINGS[lang];
   const isVi = lang === "vi";
-  const lessons = isVi ? CHAPTER_1_LESSONS_VI : CHAPTER_1_LESSONS;
+  const [chapter, setChapter] = useState(1);
+  const second = chapter === 2;
+  const lessons = second
+    ? chapter2[lang].lessons
+    : isVi
+      ? CHAPTER_1_LESSONS_VI
+      : CHAPTER_1_LESSONS;
+  const cards = second
+    ? chapter2[lang].cards
+    : isVi
+      ? CHAPTER_1_FLASHCARDS_VI
+      : CHAPTER_1_FLASHCARDS;
+  const questions = second
+    ? chapter2[lang].questions
+    : isVi
+      ? CHAPTER_1_QUIZ_VI
+      : CHAPTER_1_QUIZ;
+  const scoreKey = second ? "chapter2Score" : "bestQuizScore";
+  const bestScore = progress[scoreKey];
+  const mastered = cards
+    .filter((c) => progress.masteredCards.includes(c.id))
+    .map((c) => c.id);
+  const completed = lessons.filter((l) =>
+    progress.completedLessons.includes(l.id),
+  ).length;
+  const chapterLabel = (isVi ? "Chương " : "Chapter ") + chapter;
+  const searchHint =
+    (isVi ? "Tìm trong " : "Search ") + chapterLabel + " (SLO, p99, fan-out…)";
   const bookChapters = isVi ? BOOK_CHAPTERS_VI : BOOK_CHAPTERS;
+
+  const openPortal = (words: boolean) => {
+    setVocab(words);
+    setSidebarOpen(false);
+    window.location.hash = words ? "vocabulary" : "study";
+    window.scrollTo(0, 0);
+  };
+  useEffect(() => {
+    const follow = () => setVocab(location.hash === "#vocabulary");
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
 
   // Initial theme & language load
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains("dark"));
     try {
+      if (localStorage.getItem("ddia-chapter") === "2") {
+        setChapter(2);
+        setActiveLessonId(chapter2.en.lessons[0].id);
+      }
       const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
       if (savedLang === "vi" || savedLang === "en") {
         setLang(savedLang);
@@ -162,7 +225,7 @@ export function StudyShell() {
         return null;
       }
     },
-    []
+    [],
   );
 
   // Hydrate progress whenever auth user changes (Guest <-> Signed-in Account)
@@ -211,7 +274,7 @@ export function StudyShell() {
           const merged = await pushProgressToCloud(
             guestProgress,
             currentLang,
-            true
+            true,
           );
           if (cancelled) return;
           const resolved = merged ?? data.progress;
@@ -219,9 +282,10 @@ export function StudyShell() {
             completedLessons: resolved.completedLessons,
             masteredCards: resolved.masteredCards,
             bestQuizScore: resolved.bestQuizScore,
+            chapter2Score: resolved.chapter2Score ?? null,
           });
           try {
-            localStorage.removeItem(GUEST_STORAGE_KEY);
+            if (merged) localStorage.removeItem(GUEST_STORAGE_KEY);
             localStorage.setItem(userCacheKey, JSON.stringify(resolved));
           } catch {
             // Ignore storage errors
@@ -231,12 +295,16 @@ export function StudyShell() {
             completedLessons: data.progress.completedLessons,
             masteredCards: data.progress.masteredCards,
             bestQuizScore: data.progress.bestQuizScore,
+            chapter2Score: data.progress.chapter2Score ?? null,
           });
           if (data.exists && data.progress.preferredLang) {
             setLang(data.progress.preferredLang);
             document.documentElement.lang = data.progress.preferredLang;
             try {
-              localStorage.setItem(LANG_STORAGE_KEY, data.progress.preferredLang);
+              localStorage.setItem(
+                LANG_STORAGE_KEY,
+                data.progress.preferredLang,
+              );
             } catch {
               // Ignore
             }
@@ -272,7 +340,9 @@ export function StudyShell() {
   useEffect(() => {
     if (isHydratingRef.current || sessionLoading) return;
 
-    const storageKey = userId ? `ddia-v2-ch1-progress:${userId}` : GUEST_STORAGE_KEY;
+    const storageKey = userId
+      ? `ddia-v2-ch1-progress:${userId}`
+      : GUEST_STORAGE_KEY;
     try {
       localStorage.setItem(storageKey, JSON.stringify(progress));
     } catch {
@@ -308,6 +378,8 @@ export function StudyShell() {
         setSearchOpen((prev) => !prev);
       }
       if (e.key === "Escape") {
+        setSidebarOpen(false);
+        setRoadmapExpanded(false);
         setSearchOpen(false);
         setAuthModalOpen(false);
         setAccountMenuOpen(false);
@@ -365,12 +437,12 @@ export function StudyShell() {
   const handleCompleteQuiz = (score: number) => {
     setProgress((prev) => ({
       ...prev,
-      bestQuizScore:
-        prev.bestQuizScore === null ? score : Math.max(prev.bestQuizScore, score),
+      [scoreKey]: Math.max(prev[scoreKey] ?? 0, score),
     }));
   };
 
   const jumpToLesson = (lessonId: string) => {
+    if (vocab) openPortal(false);
     setActiveLessonId(lessonId);
     setActiveTab("guide");
     setSidebarOpen(false);
@@ -380,19 +452,29 @@ export function StudyShell() {
 
   const activeLessonIndex = Math.max(
     0,
-    lessons.findIndex((l) => l.id === activeLessonId)
+    lessons.findIndex((l) => l.id === activeLessonId),
   );
   const activeLesson = lessons[activeLessonIndex];
 
-  const overallPercent = useMemo(() => {
-    const lessonWeight =
-      (progress.completedLessons.length / CHAPTER_1_LESSONS.length) * 50;
-    const cardWeight =
-      (progress.masteredCards.length / CHAPTER_1_FLASHCARDS.length) * 25;
-    const quizWeight =
-      ((progress.bestQuizScore ?? 0) / CHAPTER_1_QUIZ.length) * 25;
-    return Math.round(lessonWeight + cardWeight + quizWeight);
-  }, [progress]);
+  const switchChapter = (number: number) => {
+    setRoadmapExpanded(false);
+    setChapter(number);
+    setSearchQuery("");
+    jumpToLesson(
+      number === 2 ? chapter2.en.lessons[0].id : CHAPTER_1_LESSONS[0].id,
+    );
+    try {
+      localStorage.setItem("ddia-chapter", String(number));
+    } catch {
+      /* Storage unavailable */
+    }
+  };
+
+  const overallPercent = Math.round(
+    (completed / lessons.length) * 50 +
+      (mastered.length / cards.length) * 25 +
+      (Math.min(bestScore ?? 0, questions.length) / questions.length) * 25,
+  );
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -428,6 +510,7 @@ export function StudyShell() {
       }
       for (const c of l.coreConcepts) {
         if (
+          c.tag.toLowerCase().includes(q) ||
           c.name.toLowerCase().includes(q) ||
           c.summary.toLowerCase().includes(q) ||
           c.concreteExample.toLowerCase().includes(q)
@@ -454,23 +537,25 @@ export function StudyShell() {
       id: "guide",
       label: t.tabs.guide,
       icon: BookOpen,
-      badge: `${progress.completedLessons.length}/${CHAPTER_1_LESSONS.length}`,
+      badge: `${completed}/${lessons.length}`,
     },
-    { id: "lab", label: t.tabs.lab, icon: Sliders },
+    {
+      id: "lab",
+      label: second ? (isVi ? "Thực hành" : "Metrics Lab") : t.tabs.lab,
+      icon: Sliders,
+    },
     {
       id: "flashcards",
       label: t.tabs.flashcards,
       icon: Layers,
-      badge: `${progress.masteredCards.length}/${CHAPTER_1_FLASHCARDS.length}`,
+      badge: `${mastered.length}/${cards.length}`,
     },
     {
       id: "quiz",
       label: t.tabs.quiz,
       icon: GraduationCap,
       badge:
-        progress.bestQuizScore !== null
-          ? `${progress.bestQuizScore}/${CHAPTER_1_QUIZ.length}`
-          : undefined,
+        bestScore !== null ? `${bestScore}/${questions.length}` : undefined,
     },
     { id: "cheatsheet", label: t.tabs.cheatsheet, icon: FileText },
   ];
@@ -483,125 +568,70 @@ export function StudyShell() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--surface-canvas)] text-[var(--text-primary)]">
-      {/* Top Google-style App Bar */}
-      <header className="no-print sticky top-0 z-40 h-16 bg-[var(--surface-canvas)]/92 backdrop-blur-md border-b border-[var(--border-hairline)]">
-        <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-2.5 sm:gap-3">
-          {/* Left: Mobile Menu + Brand Lockup */}
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+      <header className="appbar no-print">
+        <div className="bar-inner">
+          {!vocab && (
             <button
-              onClick={() => setSidebarOpen((s) => !s)}
-              className="lg:hidden p-2 -ml-2 rounded-full hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] cursor-pointer"
+              className="lg:hidden"
               aria-label={t.sidebar.toggleNavAria}
+              onClick={() => setSidebarOpen(!sidebarOpen)}
             >
-              {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {sidebarOpen ? <X /> : <Menu />}
             </button>
-
-            <button
-              onClick={() => setActiveTab("guide")}
-              className="flex items-center gap-2.5 text-left cursor-pointer group min-w-0"
-            >
-              <div className="w-8 h-8 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] grid grid-cols-2 gap-1 p-1.5 shrink-0">
-                <span className="rounded-full bg-[#4285F4]" />
-                <span className="rounded-full bg-[#EA4335]" />
-                <span className="rounded-full bg-[#FBBC05]" />
-                <span className="rounded-full bg-[#34A853]" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-display font-bold text-base tracking-tight text-[var(--text-primary)]">
-                    DDIA v2
-                  </span>
-                  <span className="hidden sm:inline text-sm font-normal text-[var(--text-secondary)]">
-                    Study Guide
-                  </span>
-                </div>
-                <div className="text-[11px] text-[var(--text-muted)] truncate hidden sm:block">
-                  {t.appSubtitle}
-                </div>
-              </div>
-            </button>
-          </div>
-
-          {/* Center: Google-style Pill Search Trigger */}
+          )}
           <button
-            onClick={() => setSearchOpen(true)}
-            className="hidden xl:flex items-center gap-2.5 w-full max-w-sm px-4 py-2 rounded-full bg-[var(--surface-container)] hover:bg-[var(--surface-hover)] border border-transparent hover:border-[var(--border-strong)] text-sm text-[var(--text-secondary)] transition-all cursor-pointer"
+            className="brand"
+            onClick={() => {
+              openPortal(false);
+              setActiveTab("guide");
+            }}
           >
-            <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
-            <span className="flex-1 text-left truncate">{t.searchPlaceholder}</span>
-            <kbd className="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--surface-canvas)] border border-[var(--border-hairline)] text-[var(--text-muted)]">
-              Ctrl K
-            </kbd>
+            <svg width="32" height="34" viewBox="0 0 32 34" aria-hidden>
+              <path fill="#9274ff" d="M1 5 16 0l15 5-15 6z" />
+              <path fill="#5024ce" d="M1 8l13.5 5v20L1 27z" />
+              <path fill="#241447" d="M31 8l-13.5 5v20L31 27z" />
+            </svg>
+            DDIA <small>v2</small>
           </button>
-
-          {/* Right: Mastery + Language Switcher + Search + Theme + Account */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <div
-              className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--g-blue-bg)] text-[var(--g-blue-text)] text-xs font-semibold"
-              title="Chapter 1 mastery"
-            >
-              <Trophy className="w-3.5 h-3.5" />
-              <span>
-                {t.masteryLabel}: {overallPercent}%
-              </span>
-            </div>
-
-            {/* EN / VI Switcher */}
-            <div
-              className="flex items-center bg-[var(--surface-container)] p-0.5 rounded-full border border-[var(--border-hairline)]"
-              role="group"
-              aria-label="Language switcher"
-            >
-              <Languages className="w-3.5 h-3.5 text-[var(--text-muted)] ml-2 mr-1 hidden sm:block" />
-              <button
-                onClick={() => handleSetLang("en")}
-                className={`px-2 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                  lang === "en"
-                    ? "bg-[var(--g-blue)] text-[var(--g-on-primary)] shadow-xs"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-                aria-pressed={lang === "en"}
-              >
-                EN
-              </button>
-              <button
-                onClick={() => handleSetLang("vi")}
-                className={`px-2 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                  lang === "vi"
-                    ? "bg-[var(--g-blue)] text-[var(--g-on-primary)] shadow-xs"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-                aria-pressed={lang === "vi"}
-              >
-                VI
-              </button>
-            </div>
-
-            <button
-              onClick={() => setSearchOpen(true)}
-              className="xl:hidden p-2 rounded-full hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] cursor-pointer"
-              aria-label={isVi ? "Tìm kiếm" : "Search"}
-            >
-              <Search className="w-5 h-5" />
+          <nav className="portals">
+            <button aria-pressed={!vocab} onClick={() => openPortal(false)}>
+              <BookOpen />
+              {isVi ? "Bài học" : "Study guide"}
             </button>
-
+            <button aria-pressed={vocab} onClick={() => openPortal(true)}>
+              <NotebookText />
+              {isVi ? "Từ vựng" : "Vocabulary"}
+            </button>
+          </nav>
+          <div className="bar-actions">
+            <button
+              className="search-trigger"
+              onClick={() => setSearchOpen(true)}
+              aria-label={isVi ? "Tìm bài học" : "Search lessons"}
+            >
+              <Search />
+              <span>{isVi ? "Tìm bài học" : "Search lessons"}</span>
+              <kbd>Ctrl K</kbd>
+            </button>
+            <button
+              className="language"
+              onClick={() => handleSetLang(isVi ? "en" : "vi")}
+              aria-label={isVi ? "Switch to English" : "Chuyển sang tiếng Việt"}
+            >
+              <Globe2 />
+              {isVi ? "VI" : "EN"}
+            </button>
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-full hover:bg-[var(--surface-hover)] text-[var(--text-secondary)] transition-colors cursor-pointer"
               aria-label={isDark ? t.theme.toLight : t.theme.toDark}
-              title={isDark ? t.theme.toLight : t.theme.toDark}
             >
-              {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              {isDark ? <Sun /> : <Moon />}
             </button>
-
             {/* Account Button / Avatar Menu */}
             {sessionLoading ? (
               <div className="w-9 h-9 rounded-full bg-[var(--surface-container)] animate-pulse" />
             ) : session?.user ? (
-              <div
-                className="relative"
-                onClick={(e) => e.stopPropagation()}
-              >
+              <div className="relative" onClick={(e) => e.stopPropagation()}>
                 <button
                   onClick={() => setAccountMenuOpen((o) => !o)}
                   className="flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full border border-[var(--border-hairline)] hover:border-[var(--border-strong)] bg-[var(--surface-subtle)] transition-all cursor-pointer"
@@ -624,7 +654,7 @@ export function StudyShell() {
                   </span>
                 </button>
 
-                {/* Google-style Account Popover */}
+                {/* Account Popover */}
                 {accountMenuOpen && (
                   <div className="absolute right-0 mt-2 w-72 rounded-3xl bg-[var(--surface-elevated)] border border-[var(--border-strong)] shadow-xl p-4 z-50 space-y-3">
                     <div className="flex items-center gap-3 pb-3 border-b border-[var(--border-hairline)]">
@@ -644,7 +674,8 @@ export function StudyShell() {
                     <div className="p-3 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] space-y-2">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
-                          {syncStatus === "syncing" || syncStatus === "loading" ? (
+                          {syncStatus === "syncing" ||
+                          syncStatus === "loading" ? (
                             <>
                               <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--g-blue)]" />
                               {isVi ? "Đang đồng bộ..." : "Syncing..."}
@@ -663,17 +694,20 @@ export function StudyShell() {
                         </span>
                         {syncStatus === "error" && (
                           <button
-                            onClick={() => pushProgressToCloud(progress, lang, false)}
+                            onClick={() =>
+                              pushProgressToCloud(progress, lang, false)
+                            }
                             className="text-[11px] font-semibold text-[var(--g-blue)] hover:underline flex items-center gap-1 cursor-pointer"
                           >
-                            <RefreshCw className="w-3 h-3" /> {isVi ? "Thử lại" : "Retry"}
+                            <RefreshCw className="w-3 h-3" />{" "}
+                            {isVi ? "Thử lại" : "Retry"}
                           </button>
                         )}
                       </div>
                       <div className="grid grid-cols-3 gap-1.5 text-center pt-1">
                         <div className="p-1.5 rounded-xl bg-[var(--surface-canvas)] border border-[var(--border-hairline)]">
                           <div className="font-mono text-xs font-bold text-[var(--text-primary)]">
-                            {progress.completedLessons.length}/{CHAPTER_1_LESSONS.length}
+                            {completed}/{lessons.length}
                           </div>
                           <div className="text-[10px] text-[var(--text-muted)]">
                             {isVi ? "Bài học" : "Lessons"}
@@ -681,7 +715,7 @@ export function StudyShell() {
                         </div>
                         <div className="p-1.5 rounded-xl bg-[var(--surface-canvas)] border border-[var(--border-hairline)]">
                           <div className="font-mono text-xs font-bold text-[var(--text-primary)]">
-                            {progress.masteredCards.length}/{CHAPTER_1_FLASHCARDS.length}
+                            {mastered.length}/{cards.length}
                           </div>
                           <div className="text-[10px] text-[var(--text-muted)]">
                             {isVi ? "Thẻ nhớ" : "Cards"}
@@ -689,9 +723,11 @@ export function StudyShell() {
                         </div>
                         <div className="p-1.5 rounded-xl bg-[var(--surface-canvas)] border border-[var(--border-hairline)]">
                           <div className="font-mono text-xs font-bold text-[var(--text-primary)]">
-                            {progress.bestQuizScore ?? 0}/{CHAPTER_1_QUIZ.length}
+                            {bestScore ?? 0}/{questions.length}
                           </div>
-                          <div className="text-[10px] text-[var(--text-muted)]">Quiz</div>
+                          <div className="text-[10px] text-[var(--text-muted)]">
+                            Quiz
+                          </div>
                         </div>
                       </div>
                       {lastSyncedAt && (
@@ -718,282 +754,219 @@ export function StudyShell() {
             ) : (
               <button
                 onClick={() => setAuthModalOpen(true)}
-                className="px-3.5 py-2 rounded-full bg-[var(--g-blue)] hover:bg-[var(--g-blue-hover)] text-[var(--g-on-primary)] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                className="primary"
               >
-                <LogIn className="w-3.5 h-3.5" />
                 <span>{isVi ? "Đăng nhập" : "Sign in"}</span>
               </button>
             )}
           </div>
         </div>
-
-        {/* Thin Google Blue reading progress bar along bottom edge */}
-        <div className="h-[2px] w-full bg-transparent">
-          <div
-            className="h-full bg-[var(--g-blue)] transition-all duration-500"
-            style={{ width: `${Math.max(4, overallPercent)}%` }}
-          />
-        </div>
       </header>
-
-      {/* Main 3-Zone Workspace */}
-      <div className="max-w-[1440px] w-full mx-auto flex-1 flex relative">
-        {sidebarOpen && (
-          <div
-            onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 z-30 bg-black/40 lg:hidden"
-          />
-        )}
-
-        <aside
-          className={`no-print fixed lg:sticky top-16 left-0 z-30 h-[calc(100vh-4rem)] w-72 shrink-0 bg-[var(--surface-canvas)] border-r border-[var(--border-hairline)] overflow-y-auto p-4 transition-transform duration-200 ${
-            sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-          }`}
-        >
-          {/* Active Chapter Card */}
-          <div className="p-3.5 rounded-2xl bg-[var(--g-blue-bg)]/55 border border-[var(--g-blue)]/25 mb-5">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--g-blue-text)]">
-                {t.sidebar.activeChapterBadge}
-              </span>
-              <span className="font-mono text-[11px] font-bold text-[var(--g-blue-text)]">
-                {overallPercent}%
-              </span>
-            </div>
-            <div className="font-display text-sm font-bold text-[var(--text-primary)] leading-snug">
-              {t.sidebar.activeChapterTitle}
-            </div>
-            <div className="h-1.5 rounded-full bg-[var(--surface-canvas)]/80 mt-2.5 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-[var(--g-blue)] transition-all duration-300"
-                style={{ width: `${overallPercent}%` }}
-              />
-            </div>
-
-            {/* Cloud Sync Status Strip */}
-            <div className="mt-2.5 pt-2 border-t border-[var(--g-blue)]/15 flex items-center justify-between text-[11px]">
-              {session?.user ? (
-                <span className="text-[var(--g-blue-text)] flex items-center gap-1.5 truncate">
-                  {syncStatus === "syncing" || syncStatus === "loading" ? (
-                    <Loader2 className="w-3 h-3 animate-spin shrink-0" />
-                  ) : (
-                    <Cloud className="w-3 h-3 text-[var(--g-green)] shrink-0" />
-                  )}
-                  <span className="truncate">
-                    {syncStatus === "syncing"
-                      ? isVi
-                        ? "Đang đồng bộ..."
-                        : "Syncing..."
-                      : isVi
-                        ? `Đã đồng bộ (${session.user.name || session.user.email})`
-                        : `Synced (${session.user.name || session.user.email})`}
-                  </span>
-                </span>
-              ) : (
-                <button
-                  onClick={() => setAuthModalOpen(true)}
-                  className="text-[var(--g-blue-text)] hover:underline font-medium flex items-center gap-1 cursor-pointer"
-                >
-                  <Cloud className="w-3 h-3 shrink-0" />
-                  {isVi ? "Đăng nhập để lưu đám mây" : "Sign in to sync progress"}
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Chapter 1 Lessons List */}
-          <div className="mb-6">
-            <div className="px-2.5 mb-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              {t.sidebar.lessonsHeading}
-            </div>
-            <nav className="space-y-1">
-              {lessons.map((lesson) => {
-                const isActive =
-                  activeTab === "guide" && activeLessonId === lesson.id;
-                const done = progress.completedLessons.includes(lesson.id);
-                return (
-                  <button
-                    key={lesson.id}
-                    onClick={() => jumpToLesson(lesson.id)}
-                    className={`w-full text-left px-3 py-2.5 rounded-full text-sm flex items-center gap-2.5 transition-all cursor-pointer ${
-                      isActive
-                        ? "bg-[var(--g-blue-bg)] text-[var(--g-blue-text)] font-semibold"
-                        : "text-[var(--text-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    {done ? (
-                      <CheckCircle2 className="w-4 h-4 text-[var(--g-green)] shrink-0" />
-                    ) : (
-                      <span
-                        className={`w-5 h-5 rounded-full text-[11px] font-mono flex items-center justify-center shrink-0 ${
-                          isActive
-                            ? "bg-[var(--g-blue)] text-[var(--g-on-primary)]"
-                            : "bg-[var(--surface-container)] text-[var(--text-muted)]"
-                        }`}
-                      >
-                        {lesson.number.split(".")[1]}
-                      </span>
-                    )}
-                    <span className="truncate flex-1">{lesson.shortTitle}</span>
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-
-          {/* DDIA v2 Full Book Roadmap */}
-          <div className="border-t border-[var(--border-hairline)] pt-4">
+      {vocab ? (
+        <Vocabulary lang={lang} key={userId ?? "guest"} user={userId} />
+      ) : (
+        <div className="workspace">
+          {sidebarOpen && (
+            <div
+              onClick={() => setSidebarOpen(false)}
+              className="fixed inset-0 z-20 bg-black/30 lg:hidden"
+            />
+          )}
+          <aside className={"rail no-print " + (sidebarOpen ? "open" : "")}>
             <button
-              onClick={() => setRoadmapExpanded((v) => !v)}
-              className="w-full px-2.5 py-1.5 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="chapter-picker"
+              aria-expanded={roadmapExpanded}
+              onClick={() => setRoadmapExpanded(!roadmapExpanded)}
             >
-              <span>{t.sidebar.bookMapHeading}</span>
-              {roadmapExpanded ? (
-                <ChevronDown className="w-4 h-4" />
-              ) : (
-                <ChevronRight className="w-4 h-4" />
-              )}
+              <Library size={18} />
+              {chapterLabel}
+              <ChevronDown className="ml-auto" size={17} />
             </button>
-
-            <div className="mt-2 space-y-1">
-              {(roadmapExpanded ? bookChapters : bookChapters.slice(0, 5)).map(
-                (ch) => (
-                  <div
-                    key={ch.number}
-                    className={`px-3 py-2 rounded-xl text-xs flex items-start gap-2.5 ${
-                      ch.available
-                        ? "bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[var(--text-primary)]"
-                        : "text-[var(--text-muted)] opacity-75"
-                    }`}
+            {roadmapExpanded && (
+              <div className="book-map">
+                {bookChapters.map((c) => (
+                  <button
+                    key={c.number}
+                    disabled={!c.available}
+                    onClick={() => switchChapter(c.number)}
                   >
-                    <span className="font-mono font-bold shrink-0 mt-0.5">
-                      {String(ch.number).padStart(2, "0")}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-medium leading-snug truncate">
-                        {ch.title}
-                      </div>
-                      {!ch.available && (
-                        <div className="text-[10px] text-[var(--text-muted)] flex items-center gap-1 mt-0.5">
-                          <Lock className="w-2.5 h-2.5" /> {t.sidebar.comingNext}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )
-              )}
-              {!roadmapExpanded && (
+                    {c.number}. {c.title} {!c.available && <Lock size={12} />}
+                  </button>
+                ))}
+              </div>
+            )}
+            <h2>{bookChapters[chapter - 1].title}</h2>
+            <div className="flex justify-between items-center text-xs text-[var(--text-secondary)]">
+              <span>{isVi ? "Tiến độ chương" : "Chapter progress"}</span>
+              <strong>{overallPercent}%</strong>
+            </div>
+            <div className="meter">
+              <i style={{ width: overallPercent + "%" }} />
+            </div>
+            <div className="rail-label">
+              {isVi ? "Bài học" : "Lessons"}
+              <span>
+                {completed}/{lessons.length}
+              </span>
+            </div>
+            <nav>
+              {lessons.map((l) => (
                 <button
-                  onClick={() => setRoadmapExpanded(true)}
-                  className="w-full text-center py-1.5 text-xs font-medium text-[var(--g-blue)] hover:underline cursor-pointer"
+                  key={l.id}
+                  aria-current={
+                    activeTab === "guide" && l.id === activeLesson.id
+                      ? "page"
+                      : undefined
+                  }
+                  onClick={() => jumpToLesson(l.id)}
                 >
-                  {t.sidebar.showAllChapters}
+                  <span className="num">{l.number}</span>
+                  {l.shortTitle}
+                  {progress.completedLessons.includes(l.id) && (
+                    <CheckCircle2
+                      size={15}
+                      className="ml-auto text-[var(--g-green)]"
+                    />
+                  )}
                 </button>
+              ))}
+            </nav>
+            <div className="rail-label tools">
+              {isVi ? "Công cụ học tập" : "Study tools"}
+            </div>
+            <nav>
+              {navTabs.slice(1).map(({ id, label, icon: Icon, badge }) => (
+                <button
+                  key={id}
+                  aria-current={activeTab === id ? "page" : undefined}
+                  onClick={() => {
+                    setActiveTab(id);
+                    setSidebarOpen(false);
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  <Icon className="size-[17px]" />
+                  {label}
+                  {badge && <small className="ml-auto">{badge}</small>}
+                </button>
+              ))}
+            </nav>
+            <a
+              className="source-link"
+              href={
+                "https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/ch0" +
+                chapter +
+                ".html"
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              <BookOpen size={16} />
+              {isVi ? "Đọc trên O’Reilly" : "Read on O’Reilly"}{" "}
+              <ArrowUpRight size={14} />
+            </a>
+          </aside>
+          <main className="reader">
+            <div className="crumbs no-print">
+              <span>{chapterLabel}</span>
+              <ChevronRight size={14} />
+              <strong>
+                {activeTab === "guide"
+                  ? t.lesson.lessonWord + " " + activeLesson.number
+                  : navTabs.find((tab) => tab.id === activeTab)?.label}
+              </strong>
+              {activeTab === "guide" && (
+                <div className="flex ml-auto gap-2">
+                  <button
+                    aria-label={t.lesson.previous}
+                    disabled={!activeLessonIndex}
+                    onClick={() =>
+                      jumpToLesson(lessons[activeLessonIndex - 1].id)
+                    }
+                  >
+                    <ChevronLeft />
+                  </button>
+                  <button
+                    aria-label={t.lesson.nextLesson}
+                    disabled={activeLessonIndex === lessons.length - 1}
+                    onClick={() =>
+                      jumpToLesson(lessons[activeLessonIndex + 1].id)
+                    }
+                  >
+                    <ChevronRight />
+                  </button>
+                </div>
               )}
             </div>
-          </div>
-        </aside>
+            <div>
+              {activeTab === "guide" && (
+                <LessonView
+                  lang={lang}
+                  lesson={activeLesson}
+                  lessonIndex={activeLessonIndex}
+                  totalLessons={lessons.length}
+                  isCompleted={progress.completedLessons.includes(
+                    activeLesson.id,
+                  )}
+                  onToggleComplete={toggleLessonComplete}
+                  onPrev={() => {
+                    if (activeLessonIndex > 0) {
+                      jumpToLesson(lessons[activeLessonIndex - 1].id);
+                    }
+                  }}
+                  onNext={() => {
+                    if (activeLessonIndex < lessons.length - 1) {
+                      jumpToLesson(lessons[activeLessonIndex + 1].id);
+                    }
+                  }}
+                  onOpenLab={() => {
+                    setActiveTab("lab");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                />
+              )}
 
-        {/* Main Content Area */}
-        <main className="flex-1 min-w-0 px-4 sm:px-8 py-6">
-          <div className="max-w-4xl mx-auto">
-            <div className="no-print mb-6 space-y-4">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--surface-container)] text-[11px] font-semibold text-[var(--text-secondary)] mb-2">
-                    <Sparkles className="w-3.5 h-3.5 text-[var(--g-blue)]" />
-                    {t.bookBadge}
-                  </div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
-                    {t.chapterTitle}
-                  </h1>
-                </div>
-              </div>
+              {activeTab === "lab" &&
+                (second ? (
+                  <RequirementsLab lang={lang} />
+                ) : (
+                  <TradeOffLab lang={lang} />
+                ))}
 
-              {/* Material 3 Segmented Pill Bar */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                {navTabs.map((tab) => {
-                  const Icon = tab.icon;
-                  const active = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-2 shrink-0 transition-all cursor-pointer ${
-                        active
-                          ? "bg-[var(--g-blue)] text-[var(--g-on-primary)] shadow-sm"
-                          : "bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-container)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)]"
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      <span>{tab.label}</span>
-                      {tab.badge && (
-                        <span
-                          className={`text-[11px] font-mono px-1.5 py-0.5 rounded-full ${
-                            active
-                              ? "bg-black/15 text-[var(--g-on-primary)]"
-                              : "bg-[var(--surface-canvas)] text-[var(--text-muted)]"
-                          }`}
-                        >
-                          {tab.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
+              {activeTab === "flashcards" && (
+                <FlashcardDeck
+                  sourceCards={cards}
+                  lang={lang}
+                  masteredIds={mastered}
+                  onToggleMastered={toggleCardMastered}
+                />
+              )}
+
+              {activeTab === "quiz" && (
+                <QuizPanel
+                  chapter={chapter}
+                  questions={questions}
+                  lang={lang}
+                  bestScore={bestScore}
+                  onCompleteQuiz={handleCompleteQuiz}
+                  onJumpToLesson={jumpToLesson}
+                />
+              )}
+
+              {activeTab === "cheatsheet" &&
+                (second ? (
+                  <RequirementsSummary
+                    lang={lang}
+                    lessons={lessons}
+                    jump={jumpToLesson}
+                  />
+                ) : (
+                  <CheatSheetView lang={lang} onJumpToLesson={jumpToLesson} />
+                ))}
             </div>
-
-            {activeTab === "guide" && (
-              <LessonView
-                lang={lang}
-                lesson={activeLesson}
-                lessonIndex={activeLessonIndex}
-                totalLessons={lessons.length}
-                isCompleted={progress.completedLessons.includes(activeLesson.id)}
-                onToggleComplete={toggleLessonComplete}
-                onPrev={() => {
-                  if (activeLessonIndex > 0) {
-                    jumpToLesson(lessons[activeLessonIndex - 1].id);
-                  }
-                }}
-                onNext={() => {
-                  if (activeLessonIndex < lessons.length - 1) {
-                    jumpToLesson(lessons[activeLessonIndex + 1].id);
-                  }
-                }}
-                onOpenLab={() => {
-                  setActiveTab("lab");
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              />
-            )}
-
-            {activeTab === "lab" && <TradeOffLab lang={lang} />}
-
-            {activeTab === "flashcards" && (
-              <FlashcardDeck
-                lang={lang}
-                masteredIds={progress.masteredCards}
-                onToggleMastered={toggleCardMastered}
-              />
-            )}
-
-            {activeTab === "quiz" && (
-              <QuizPanel
-                lang={lang}
-                bestScore={progress.bestQuizScore}
-                onCompleteQuiz={handleCompleteQuiz}
-                onJumpToLesson={jumpToLesson}
-              />
-            )}
-
-            {activeTab === "cheatsheet" && (
-              <CheatSheetView lang={lang} onJumpToLesson={jumpToLesson} />
-            )}
-          </div>
-        </main>
-      </div>
+          </main>
+        </div>
+      )}
 
       {/* Sign In / Sign Up Modal */}
       <AuthModal
@@ -1022,7 +995,7 @@ export function StudyShell() {
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t.searchModalPlaceholder}
+                placeholder={second ? searchHint : t.searchModalPlaceholder}
                 className="w-full bg-transparent text-sm sm:text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
               />
               <button
@@ -1036,7 +1009,8 @@ export function StudyShell() {
             <div className="max-h-96 overflow-y-auto p-3 space-y-1">
               {searchResults.length === 0 ? (
                 <div className="py-10 text-center text-sm text-[var(--text-secondary)]">
-                  {t.searchEmptyPrefix} &ldquo;{searchQuery}&rdquo;. {t.searchEmptyHint}
+                  {t.searchEmptyPrefix} &ldquo;{searchQuery}&rdquo;.{" "}
+                  {second ? searchHint : t.searchEmptyHint}
                 </div>
               ) : (
                 searchResults.map((res, idx) => (

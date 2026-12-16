@@ -10,26 +10,26 @@ import {
   Sparkles,
   Shuffle,
 } from "lucide-react";
-import { CHAPTER_1_FLASHCARDS } from "@/data/chapter1";
-import { CHAPTER_1_FLASHCARDS_VI } from "@/data/chapter1.vi";
+import type { Flashcard } from "@/data/chapter1";
 import { UI_STRINGS, type Lang } from "@/data/i18n";
 
 interface FlashcardDeckProps {
+  sourceCards: Flashcard[];
   lang: Lang;
   masteredIds: string[];
   onToggleMastered: (id: string) => void;
 }
 
 export function FlashcardDeck({
+  sourceCards,
   lang,
   masteredIds,
   onToggleMastered,
 }: FlashcardDeckProps) {
-  const sourceCards = lang === "vi" ? CHAPTER_1_FLASHCARDS_VI : CHAPTER_1_FLASHCARDS;
   const t = UI_STRINGS[lang].flashcards;
 
   const [order, setOrder] = useState<string[]>(() =>
-    CHAPTER_1_FLASHCARDS.map((c) => c.id)
+    sourceCards.map((c) => c.id)
   );
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -126,18 +126,18 @@ export function FlashcardDeck({
 
       <div className="m3-card p-4 flex items-center gap-4">
         <div className="text-xs font-semibold text-[var(--text-primary)] shrink-0">
-          {masteredIds.length} / {CHAPTER_1_FLASHCARDS.length} {t.masteredCountSuffix}
+          {masteredIds.length} / {sourceCards.length} {t.masteredCountSuffix}
         </div>
         <div className="flex-1 h-2 rounded-full bg-[var(--surface-container)] overflow-hidden">
           <div
             className="h-full rounded-full bg-[var(--g-green)] transition-all duration-300"
             style={{
-              width: `${(masteredIds.length / CHAPTER_1_FLASHCARDS.length) * 100}%`,
+              width: `${(masteredIds.length / sourceCards.length) * 100}%`,
             }}
           />
         </div>
         <span className="font-mono text-xs text-[var(--g-green-text)] font-bold">
-          {Math.round((masteredIds.length / CHAPTER_1_FLASHCARDS.length) * 100)}%
+          {Math.round((masteredIds.length / sourceCards.length) * 100)}%
         </span>
       </div>
 

@@ -429,8 +429,8 @@ function SorDerivedDiagram({ lang }: { lang: Lang }) {
           </div>
           <p className="text-[11px] text-[var(--text-secondary)] mt-2">
             {isVi
-              ? "Nguồn chân lý duy nhất. Mất là mất vĩnh viễn."
-              : "Single source of truth. Never rebuildable if lost."}
+              ? "Nguồn giá chính thức của sản phẩm này."
+              : "Authoritative price for this product."}
           </p>
         </div>
 
@@ -707,8 +707,8 @@ function SingleVsDistributedDiagram({ lang }: { lang: Lang }) {
                   ? "NGỪNG HẲN (Lỗi toàn phần rõ ràng)"
                   : "DOWN (Clean Total Crash)"
                 : isVi
-                  ? "KHỎE MẠNH (Nhất quán 100%)"
-                  : "HEALTHY (100% Consistent)"}
+                  ? "CÁC NÚT ĐANG HOẠT ĐỘNG"
+                  : "ALL NODES REACHABLE"}
             </div>
             <div className="text-xs mt-1 opacity-90">
               {faultInjected
@@ -863,11 +863,11 @@ function LawPrivacyDiagram({ lang }: { lang: Lang }) {
       <p className="mt-4 text-xs sm:text-sm text-[var(--text-secondary)] bg-[var(--surface-subtle)] p-3.5 rounded-xl border border-[var(--border-hairline)]">
         {shredded
           ? isVi
-            ? "Đã hủy khóa! Toàn bộ bản sao trên Postgres, Kafka, BigQuery và cả bản backup S3 30 ngày bất biến lập tức trở thành mã rác vĩnh viễn không thể đọc — không cần giải nén sửa từng file backup."
-            : "Key destroyed! Every single copy across Postgres, Kafka, BigQuery, and immutable 30-day S3 backups is now permanently unreadable gibberish — without touching immutable archive files."
+            ? "Giả sử mọi bản khóa đã bị hủy, các bản mã trong ví dụ này không còn đọc được. Bản rõ, dữ liệu xuất và khóa dự phòng cần được kiểm tra riêng."
+            : "With every key copy destroyed, these encrypted copies are unreadable. Check plaintext, exports and backup keys separately."
           : isVi
-            ? "Bấm 'Hủy Khóa mã hóa của Alice' để xem cách các hệ thống dữ liệu thông minh xóa thông tin cá nhân xuyên suốt mọi bản log và backup chỉ trong vài mili-giây."
-            : "Click 'Delete Alice's Encryption Key' to see how smart data systems erase PII across immutable logs and backups in milliseconds."}
+            ? "Thử hủy khóa cá nhân trong mô phỏng. Đây chỉ là một bước trong quy trình xử lý yêu cầu xóa."
+            : "Simulate destroying a personal key. This is one step in an erasure workflow."}
       </p>
     </div>
   );

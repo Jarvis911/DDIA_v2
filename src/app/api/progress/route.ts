@@ -6,6 +6,7 @@ import { ensureProgressTable, getPool } from "@/lib/db";
 export interface AccountProgressPayload {
   completedLessons: string[];
   masteredCards: string[];
+  chapter2Score: number | null;
   bestQuizScore: number | null;
   preferredLang?: "en" | "vi";
 }
@@ -19,10 +20,10 @@ function sanitizeStringArray(input: unknown): string[] {
   ).slice(0, 200);
 }
 
-function sanitizeScore(input: unknown): number | null {
+function sanitizeScore(input: unknown, maximum = 100): number | null {
   if (typeof input !== "number" || !Number.isFinite(input)) return null;
   const rounded = Math.round(input);
-  if (rounded < 0 || rounded > 100) return null;
+  if (rounded < 0 || rounded > maximum) return null;
   return rounded;
 }
 
@@ -39,10 +40,11 @@ export async function GET() {
       completed_lessons: string[];
       mastered_cards: string[];
       best_quiz_score: number | null;
+      chapter2_score: number | null;
       preferred_lang: "en" | "vi";
       updated_at: string;
     }>(
-      `SELECT completed_lessons, mastered_cards, best_quiz_score, preferred_lang, updated_at
+      `SELECT completed_lessons, mastered_cards, best_quiz_score, chapter2_score, preferred_lang, updated_at
        FROM user_progress
        WHERE user_id = $1`,
       [session.user.id]
@@ -55,6 +57,7 @@ export async function GET() {
           completedLessons: [],
           masteredCards: [],
           bestQuizScore: null,
+          chapter2Score: null,
           preferredLang: "en",
         },
         updatedAt: null,
@@ -68,6 +71,7 @@ export async function GET() {
         completedLessons: sanitizeStringArray(row.completed_lessons),
         masteredCards: sanitizeStringArray(row.mastered_cards),
         bestQuizScore: row.best_quiz_score,
+        chapter2Score: row.chapter2_score,
         preferredLang: row.preferred_lang === "vi" ? "vi" : "en",
       },
       updatedAt: row.updated_at,
@@ -95,6 +99,7 @@ export async function PUT(request: NextRequest) {
     const incomingLessons = sanitizeStringArray(body.completedLessons);
     const incomingCards = sanitizeStringArray(body.masteredCards);
     const incomingScore = sanitizeScore(body.bestQuizScore);
+    const chapter2Score = sanitizeScore(body.chapter2Score, 8);
     const incomingLang = body.preferredLang === "vi" ? "vi" : "en";
 
     await ensureProgressTable();
@@ -135,23 +140,25 @@ export async function PUT(request: NextRequest) {
       }
     }
 
-    const { rows } = await pool.query<{ updated_at: string }>(
+    const { rows } = await pool.query<{ updated_at: string; chapter2_score: number | null }>(
       `INSERT INTO user_progress (
-         user_id, completed_lessons, mastered_cards, best_quiz_score, preferred_lang, updated_at
+         user_id, completed_lessons, mastered_cards, best_quiz_score, chapter2_score, preferred_lang, updated_at
        )
-       VALUES ($1, $2::jsonb, $3::jsonb, $4, $5, NOW())
+       VALUES ($1, $2::jsonb, $3::jsonb, $4, $5, $6, NOW())
        ON CONFLICT (user_id) DO UPDATE SET
          completed_lessons = EXCLUDED.completed_lessons,
          mastered_cards = EXCLUDED.mastered_cards,
          best_quiz_score = EXCLUDED.best_quiz_score,
+         chapter2_score = GREATEST(user_progress.chapter2_score, EXCLUDED.chapter2_score),
          preferred_lang = EXCLUDED.preferred_lang,
          updated_at = NOW()
-       RETURNING updated_at`,
+       RETURNING updated_at, chapter2_score`,
       [
         session.user.id,
         JSON.stringify(finalLessons),
         JSON.stringify(finalCards),
         finalScore,
+        chapter2Score,
         incomingLang,
       ]
     );
@@ -162,6 +169,7 @@ export async function PUT(request: NextRequest) {
         completedLessons: finalLessons,
         masteredCards: finalCards,
         bestQuizScore: finalScore,
+        chapter2Score: rows[0].chapter2_score,
         preferredLang: incomingLang,
       },
       updatedAt: rows[0]?.updated_at ?? new Date().toISOString(),

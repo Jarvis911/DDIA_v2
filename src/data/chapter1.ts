@@ -65,7 +65,8 @@ export interface Lesson {
     | "sor-derived"
     | "cloud-separation"
     | "single-vs-distributed"
-    | "law-privacy";
+    | "law-privacy"
+    | "requirements";
 }
 
 export interface Flashcard {
@@ -116,7 +117,7 @@ export const BOOK_CHAPTERS: BookChapter[] = [
     part: "Part I: Foundations of Data Systems",
     title: "Defining Nonfunctional Requirements",
     subtitle: "Reliability, Scalability, Maintainability & Latency Percentiles",
-    available: false,
+    available: true,
   },
   {
     number: 3,
@@ -209,22 +210,22 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
     id: "thinking-in-tradeoffs",
     number: "1.1",
     shortTitle: "Thinking in Trade-Offs",
-    title: "There Are No Perfect Databases — Only Trade-Offs",
+    title: "Thinking in Trade-Offs",
     readTime: "4 min",
     accent: "blue",
     oneLineTakeaway:
-      "Modern software is bottlenecked by data, not CPU speed — and great architecture means picking the right trade-offs for your workload, not chasing a mythical 'best' tool.",
+      "Every design choice has a cost. Start with what users need, then decide which compromises your system can afford.",
     tldr: [
-      "Data-intensive apps struggle with data volume, complexity, and speed of change — not raw mathematical computation.",
-      "You rarely build data engines from scratch; you compose building blocks (databases, caches, search indexes, message queues, batch/stream processors) into one custom data system.",
-      "Frontend (what users touch) and Backend (services + data stores) are increasingly connected — fast apps think about data flow end-to-end.",
-      "Every architectural win has a price: optimizing for speed, scale, or flexibility almost always adds complexity or relaxes consistency.",
+      "In data-intensive applications, the main challenges are the volume, complexity and speed of change of the data.",
+      "A database stores orders, a cache speeds up reads and a search index helps customers find products. Each serves a different purpose.",
+      "Trace a change from the backend to the screen. If a price changes now, how long can a customer still see the old one?",
+      "Add a new component when its benefits justify the work of keeping it consistent, available and easy to operate.",
     ],
     everydayAnalogy: {
       title: "Running a Busy Neighborhood Restaurant",
       emoji: "🍜",
       story:
-        "Imagine trying to cook 200 dinner orders using only ONE giant pot. Impossible! A real restaurant splits work across specialized tools: a walk-in fridge for long-term storage, a prep counter right next to the chef for instant access, a menu board for fast lookup, and paper order tickets so waiters don't have to stand around waiting while food cooks.",
+        "A restaurant stores ingredients in a cold room and keeps small portions near the stove. The cook serves orders faster, but someone has to restock the counter and remove expired ingredients.",
       mappings: [
         { realWorld: "Dining room & waiter", architecture: "Frontend (Web / Mobile UI)" },
         { realWorld: "Walk-in pantry & ledger", architecture: "Database (durable storage)" },
@@ -284,16 +285,16 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
     id: "oltp-vs-olap",
     number: "1.2",
     shortTitle: "OLTP vs OLAP",
-    title: "Operational (OLTP) vs Analytical (OLAP) Systems",
+    title: "Operational vs. Analytical Systems",
     readTime: "6 min",
     accent: "green",
     oneLineTakeaway:
-      "Never run giant business analytics queries on your live customer database — Operational (OLTP) and Analytical (OLAP) workloads want completely opposite storage layouts.",
+      "A checkout updates a few records. A sales report may scan millions. Measure how they compete for resources before deciding whether to separate them.",
     tldr: [
       "OLTP (Operational) serves live end-users: millions of tiny, fast reads & writes looking up a few records by key (milliseconds).",
       "OLAP (Analytical) serves business analysts & data scientists: scanning millions of rows across a few columns to calculate trends, sums, and averages.",
       "Data flows from OLTP → OLAP via ETL/ELT pipelines into Data Warehouses, Data Lakes, or modern Lakehouses.",
-      "Row-oriented storage wins for OLTP; column-oriented storage wins for OLAP.",
+      "Rows often suit point updates. Columns reduce reads for many aggregates. Hybrid systems (HTAP) can support both when resources are isolated.",
     ],
     everydayAnalogy: {
       title: "Supermarket Cash Register vs Headquarters Finance Team",
@@ -381,28 +382,28 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
     mustRemember: [
       "OLTP = fast, small, live customer actions. OLAP = massive scans, historical insight, business decisions.",
       "Why Data Lakes became popular: object storage (S3/GCS) is dirt cheap and handles unstructured data (logs, images, ML datasets) that rigid warehouses struggle with.",
-      "Lakehouse (Iceberg / Delta Lake) is DDIA v2's modern bridge: Data Lake storage costs + Data Warehouse reliability (ACID & schemas).",
+      "Further study · Iceberg and Delta Lake are table formats. Query engines must support their transaction protocols.",
     ],
     commonPitfall: {
       title: "Using a Read Replica as a Permanent Data Warehouse",
       explanation:
-        "Pointing analytics at a Postgres read replica helps short-term, but row-oriented storage is still terribly slow at scanning 500 million rows — and long analytical queries can stall replication lag.",
+        "A read replica can isolate reporting traffic. Check query time, replica lag and how fresh the results must be before adding a warehouse.",
     },
     diagramId: "oltp-olap",
   },
   {
     id: "system-of-record-vs-derived",
     number: "1.3",
-    shortTitle: "Source of Truth vs Derived",
+    shortTitle: "Record vs. derived data",
     title: "Systems of Record and Derived Data",
     readTime: "5 min",
     accent: "purple",
     oneLineTakeaway:
-      "Keep ONE authoritative System of Record for truth, and treat caches, search indexes, and analytics as rebuildable Derived Data copies.",
+      "Identify the authority for each fact. A ledger can own payment records while the inventory service owns stock levels.",
     tldr: [
-      "A System of Record (Source of Truth) holds the definitive, authoritative version of your data — every fact is stored cleanly once (normalized).",
+      "A system of record resolves conflicts about a particular fact. Different domains can have different authorities.",
       "Derived Data is any secondary view created by transforming or copying data from the System of Record: caches, full-text search indexes, materialized views, ML features.",
-      "The golden test: if you accidentally delete a derived dataset, you can rebuild it from the System of Record. If you lose the System of Record, the data is gone forever!",
+      "Rebuilding a derived view requires the relevant source history and the transformation rules. Test that path before relying on it.",
       "Keeping derived data fresh when the source changes is one of the hardest problems in data engineering (avoid naive dual-writes; prefer change logs / CDC).",
     ],
     everydayAnalogy: {
@@ -422,7 +423,7 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
         name: "System of Record (Source of Truth)",
         tag: "Authoritative",
         summary:
-          "The single place where new data enters first and where conflicts are settled. Prioritizes durability, data integrity, and clear schema rules over specialized query tricks.",
+          "The authority for a specific fact resolves conflicts. Define who can change that fact and how to recover its history.",
         concreteExample:
           "Your banking ledger table in PostgreSQL or Spanner where every deposit and withdrawal is committed with ACID guarantees.",
       },
@@ -440,7 +441,7 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
         summary:
           "If your app code manually writes to Postgres AND Elasticsearch ('dual writes'), a crash halfway through or two concurrent updates arriving out of order will silently leave them permanently out of sync!",
         concreteExample:
-          "Instead of dual writes, use Change Data Capture (like Debezium reading Postgres WAL into Kafka) so every derived system consumes the exact same ordered stream of changes.",
+          "CDC publishes committed changes. A Kafka partition preserves log order within that partition. Route each key consistently and handle repeated events safely.",
       },
     ],
     comparison: {
@@ -455,7 +456,7 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
         {
           dimension: "If Wiped Out",
           left: "Catastrophic permanent data loss",
-          right: "Painful downtime, but 100% rebuildable",
+          right: "Rebuild if inputs and rules remain available",
         },
         {
           dimension: "Normalization",
@@ -481,7 +482,7 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
       goodChoice:
         "All price edits commit strictly to Postgres (System of Record), which emits an ordered change log to update Redis and Elasticsearch asynchronously.",
       whyItWorks:
-        "There is never confusion about which price is real — and if Elasticsearch gets corrupted, you simply replay the System of Record to rebuild the index cleanly.",
+        "Confirm the price at checkout against the authoritative store. Monitor index lag and reconcile stale prices.",
     },
     mustRemember: [
       "Always ask of any data store: 'Is this a System of Record or Derived Data?' Never blur the two.",
@@ -499,16 +500,16 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
     id: "cloud-vs-self-hosting",
     number: "1.4",
     shortTitle: "Cloud vs Self-Hosting",
-    title: "Cloud Versus Self-Hosting & Cloud-Native Design",
+    title: "Cloud vs. Self-Hosting",
     readTime: "6 min",
     accent: "yellow",
     oneLineTakeaway:
-      "The cloud's real superpower isn't just renting VMs — it's elasticity, managed operations, and separating storage from compute so each scales independently.",
+      "A managed service shifts some responsibilities to a provider. Your team still owns access policy, data recovery and the cost of changes.",
     tldr: [
       "Cloud shines for speed, spiky/unpredictable traffic (elasticity), global availability, and offloading tedious ops work (patching, backups, failover).",
       "Self-hosting (on-prem / colocation) shines at huge, steady, predictable workloads where cloud markups and egress fees get expensive, or when strict hardware/regulatory control is needed.",
       "Cloud-native architecture decouples Storage (cheap, durable object storage like S3/GCS) from Compute (stateless workers that spin up in seconds and scale to zero).",
-      "Cloud services stack in layers (IaaS → Managed PaaS → Serverless SaaS): moving higher saves engineering time, but increases vendor lock-in and reduces low-level tuning.",
+      "Compare total cost of ownership (TCO) including staff, hardware, spare capacity, support, egress and migration. Check which tasks the service contract covers.",
     ],
     everydayAnalogy: {
       title: "Taking Uber vs Buying Your Own Car",
@@ -590,7 +591,7 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
     },
     mustRemember: [
       "Separation of storage and compute is the defining architectural shift of DDIA v2's cloud-native era.",
-      "Cloud optimizes for engineering velocity and elasticity; self-hosting optimizes for predictable unit cost at huge steady scale.",
+      "Test a restore and a data export. Proprietary APIs and slow transfers can make an exit costly even when the monthly bill looks attractive.",
       "Watch out for hidden cloud costs: cross-AZ / internet egress fees and unoptimized always-on compute clusters.",
     ],
     commonPitfall: {
@@ -608,10 +609,10 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
     readTime: "6 min",
     accent: "red",
     oneLineTakeaway:
-      "Do NOT build a distributed system until a single machine truly cannot meet your scale, uptime, or global latency needs — distribution adds brutal complexity.",
+      "Check capacity, availability and geographic constraints before distributing a service. Each network boundary introduces new ways to fail.",
     tldr: [
       "Today's single servers are monsters: 100+ CPU cores, terabytes of RAM, and ultra-fast NVMe SSDs handle far more traffic than most apps ever reach.",
-      "Only 3 valid reasons force you to distribute: (1) Scalability beyond 1 machine, (2) Fault tolerance / high availability if a machine or datacenter dies, (3) Low latency across continents.",
+      "Common reasons to distribute include scale, fault tolerance and serving distant users with lower latency.",
       "Distributed systems suffer from partial failures: messages get delayed or dropped, clocks drift, and one node can freeze while others keep running.",
       "Microservices are primarily an organizational scaling tool (letting big teams deploy independently) — not a free performance boost!",
     ],
@@ -637,7 +638,7 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
           "Stack Overflow famously served hundreds of millions of monthly page views on just a handful of beefy SQL Server machines — simple, blazing fast, and easy to debug.",
       },
       {
-        name: "The 3 True Reasons to Distribute",
+        name: "Three motivations for distribution",
         tag: "When to Scale Out",
         summary:
           "(1) Data/traffic exceeds the biggest single server. (2) Fault tolerance: staying online even when a server or whole AWS Availability Zone catches fire. (3) Latency: keeping a replica in Tokyo and Frankfurt so users don't wait for light to cross the ocean.",
@@ -648,7 +649,7 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
         name: "Microservices, Serverless & HPC vs Cloud",
         tag: "DDIA v2 Insight",
         summary:
-          "Microservices let 200 engineers ship without stepping on each other's code, trading simple local function calls for brittle network calls. Meanwhile, unlike Supercomputers (which pause and restart from checkpoints on failure), cloud data systems run on commodity hardware and MUST stay online continuously despite node failures.",
+          "Microservices trade local calls for network dependencies and independent deployments. Serverless platforms manage worker allocation but introduce limits and potential cold starts. Batch HPC jobs may restart from a checkpoint, while online systems often must keep serving during failures.",
         concreteExample:
           "Splitting a 5-person startup app into 15 microservices turns a 1-file bug fix into a 4-service deployment nightmare with distributed tracing.",
       },
@@ -691,11 +692,11 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
       goodChoice:
         "Running a single modular monolith + managed Postgres (with an automated standby replica for high availability) and scaling the instance vertically as needed.",
       whyItWorks:
-        "50 GB fits entirely in one machine's RAM! They get 99.95% uptime from the standby replica while avoiding years of distributed-system headaches.",
+        "One machine can hold the dataset. Test failover and measure downtime before promising a specific availability target.",
     },
     mustRemember: [
-      "First rule of distributed systems: don't distribute unless you genuinely need Scale, Fault Tolerance, or Geo-Latency.",
-      "Single-node systems fail completely; distributed systems fail PARTIALLY — and partial failure is what makes them hard.",
+      "A timeout can mean the operation failed or that only its reply was lost.",
+      "Weigh scaling, resilience and geographic latency against the complexity of coordination.",
       "Microservices solve an organizational (team independence) problem, not a magic speed problem.",
     ],
     commonPitfall: {
@@ -715,7 +716,7 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
     oneLineTakeaway:
       "Data isn't just bytes — laws like GDPR, data residency, and ethics directly constrain how you store, copy, delete, and protect data in your architecture.",
     tldr: [
-      "Privacy laws (GDPR in Europe, CCPA in California, HIPAA in healthcare) give users legal rights to access, export, and DELETE their personal data.",
+      "Rights of access, portability and erasure vary by jurisdiction and purpose. GDPR erasure has exceptions, including some legal retention obligations.",
       "Deleting a user ('Right to be Forgotten') is architecturally hard when personal data has been copied into caches, analytics warehouses, event logs, backups, and ML models!",
       "Data Residency rules often require storing citizens' data physically inside their country/region — shaping your multi-region sharding design.",
       "The safest data is data you never collected: practice Data Minimization, encryption, and least-privilege access from Day 1.",
@@ -739,7 +740,7 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
         summary:
           "Deleting one row in Postgres is easy — until you realize that user's email also sits in Kafka logs, S3 Parquet files, Elasticsearch indexes, 30-day database backups, and Snowflake!",
         concreteExample:
-          "Smart pattern: Crypto-Shredding — encrypt each user's PII with a unique per-user key stored in a Key Vault. When they request deletion, destroy their key, making all historical copies unreadable!",
+          "Further study · Crypto-shredding can protect ciphertext if all usable copies of the key are irrecoverably destroyed. Track plaintext exports and identifiers separately.",
       },
       {
         name: "Data Residency & Sovereignty",
@@ -763,14 +764,14 @@ export const CHAPTER_1_LESSONS: Lesson[] = [
       badChoice:
         "Logging raw user emails, GPS coordinates, and medical symptoms into plain-text analytics logs shipped to a single US bucket with infinite retention.",
       goodChoice:
-        "Separating PII into a regional encrypted vault (EU data stays in EU), using anonymous user IDs in analytics/logs, and setting automatic retention expiry policies.",
+        "Separating PII into a regional encrypted vault (EU data stays in EU), using pseudonymous user IDs in analytics/logs, and setting automatic retention expiry policies.",
       whyItWorks:
-        "Analytics remains super useful while GDPR deletion requests take seconds (just erase the PII mapping) and data breaches carry drastically lower blast radius.",
+        "A pseudonymous ID can still be linked to a person. Verify secondary copies, log the outcome and prevent restored backups from reintroducing deleted records.",
     },
     mustRemember: [
       "Architecture must plan for data DELETION and data RESIDENCY early — retrofitting them onto 20 derived data stores later is excruciating.",
-      "Data minimization is your best defense: you can never leak, misuse, or get fined for sensitive data you didn't store.",
-      "Separate PII (Personally Identifiable Information) from analytical events using anonymous IDs or crypto-shredding.",
+      "Limit sensitive collection and retention. Include logs and exports in your data inventory.",
+      "A location history collected for routing can become employee surveillance. Limit precision and retention, restrict reuse and provide a way to challenge decisions.",
     ],
     commonPitfall: {
       title: "Dumping Personal Data Into Application Logs",
@@ -835,7 +836,7 @@ export const CHAPTER_1_FLASHCARDS: Flashcard[] = [
     lessonId: "system-of-record-vs-derived",
     topic: "Syncing Data",
     front: "Why are application-level 'dual writes' (writing to Postgres AND Elasticsearch in your API) dangerous?",
-    back: "If one write fails or two concurrent updates arrive in opposite orders, the two systems silently drift out of sync permanently. Using a change log / CDC avoids this.",
+    back: "A crash between writes leaves stale data. CDC helps propagate committed changes, but consumers still need duplicate handling and ordering per key.",
     memoryHook: "Two simultaneous writes = race conditions & silent drift.",
   },
   {
@@ -858,7 +859,7 @@ export const CHAPTER_1_FLASHCARDS: Flashcard[] = [
     id: "fc-10",
     lessonId: "distributed-vs-single-node",
     topic: "Distribution",
-    front: "What are the ONLY 3 compelling reasons to move from a single-node system to a distributed system?",
+    front: "What are three common reasons to distribute a service?",
     back: "1) Scalability beyond one machine's limits, 2) Fault tolerance / high availability (surviving node/zone crashes), and 3) Geographic low latency (putting data physically close to global users).",
     memoryHook: "Scale, Survival, and Speed-of-light.",
   },
@@ -875,7 +876,7 @@ export const CHAPTER_1_FLASHCARDS: Flashcard[] = [
     lessonId: "law-and-society",
     topic: "Privacy & Deletion",
     front: "How does 'Crypto-Shredding' help fulfill GDPR 'Right to be Forgotten' requests across backups and derived stores?",
-    back: "Encrypt each user's PII with a unique per-user encryption key. When deletion is requested, destroy that key — rendering every historical backup and copy cryptographically unreadable.",
+    back: "Destroy every recoverable copy of the unique key. Only data encrypted solely under that key becomes inaccessible. Check plaintext and other identifiers too.",
     memoryHook: "Throw away the lock's only key instead of hunting down 100 safes.",
   },
 ];
@@ -960,7 +961,7 @@ export const CHAPTER_1_QUIZ: QuizQuestion[] = [
     ],
     correctIndex: 1,
     explanation:
-      "Concurrent dual writes can arrive at the two stores in different orders (or partially fail mid-request). Capturing changes from the System of Record's ordered log (CDC) guarantees derived systems apply updates in the exact right sequence.",
+      "A change log removes the second application write. Preserve order per key and reject stale versions. CDC alone gives no global delivery order.",
   },
   {
     id: "q-6",
@@ -987,12 +988,12 @@ export const CHAPTER_1_QUIZ: QuizQuestion[] = [
     options: [
       "Manually unzip and edit 90 days of immutable backup files by hand",
       "Tell the customer backups don't count and ignore derived copies",
-      "Isolate PII behind anonymous user IDs and encrypt per-user PII with destroyable keys (crypto-shredding) + automated deletion pipelines",
+      "Isolate PII behind pseudonymous user IDs and encrypt per-user PII with destroyable keys (crypto-shredding) + automated deletion pipelines",
       "Stop taking database backups altogether",
     ],
     correctIndex: 2,
     explanation:
-      "Keeping analytics anonymous via IDs and isolating/encrypting PII with per-user keys (crypto-shredding) lets you fulfill erasure cleanly without breaking immutable backups or historical aggregate metrics.",
+      "Separate identifying data, verify deletion in every store and account for retention exceptions. Destroying keys covers only ciphertext protected by those keys.",
   },
   {
     id: "q-8",
