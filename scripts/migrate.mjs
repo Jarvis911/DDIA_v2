@@ -51,6 +51,7 @@ try {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     ALTER TABLE user_progress ADD COLUMN IF NOT EXISTS chapter2_score INTEGER;
+    ALTER TABLE user_progress ADD COLUMN IF NOT EXISTS chapter3_score INTEGER;
   `);
 
   const tables = await pool.query(

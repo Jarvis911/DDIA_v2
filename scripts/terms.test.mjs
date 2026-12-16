@@ -5,7 +5,7 @@ import { terms, schedule } from "../src/data/terms.ts";
 test("every technical term has a unique key and a usable cloze sentence", () => {
   assert.equal(new Set(terms.map((row) => row[1])).size, terms.length);
   for (const [chapter, word, translation, definition, example] of terms) {
-    assert.ok([1, 2].includes(chapter));
+    assert.ok([1, 2, 3].includes(chapter));
     assert.ok(translation && definition);
     assert.equal(example.toLowerCase().split(word).length, 2, word);
   }

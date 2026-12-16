@@ -7,6 +7,7 @@ export interface AccountProgressPayload {
   completedLessons: string[];
   masteredCards: string[];
   chapter2Score: number | null;
+  chapter3Score: number | null;
   bestQuizScore: number | null;
   preferredLang?: "en" | "vi";
 }
@@ -15,8 +16,10 @@ function sanitizeStringArray(input: unknown): string[] {
   if (!Array.isArray(input)) return [];
   return Array.from(
     new Set(
-      input.filter((item): item is string => typeof item === "string" && item.length <= 64)
-    )
+      input.filter(
+        (item): item is string => typeof item === "string" && item.length <= 64,
+      ),
+    ),
   ).slice(0, 200);
 }
 
@@ -41,13 +44,14 @@ export async function GET() {
       mastered_cards: string[];
       best_quiz_score: number | null;
       chapter2_score: number | null;
+      chapter3_score: number | null;
       preferred_lang: "en" | "vi";
       updated_at: string;
     }>(
-      `SELECT completed_lessons, mastered_cards, best_quiz_score, chapter2_score, preferred_lang, updated_at
+      `SELECT completed_lessons, mastered_cards, best_quiz_score, chapter2_score, chapter3_score, preferred_lang, updated_at
        FROM user_progress
        WHERE user_id = $1`,
-      [session.user.id]
+      [session.user.id],
     );
 
     if (rows.length === 0) {
@@ -58,6 +62,7 @@ export async function GET() {
           masteredCards: [],
           bestQuizScore: null,
           chapter2Score: null,
+          chapter3Score: null,
           preferredLang: "en",
         },
         updatedAt: null,
@@ -72,6 +77,7 @@ export async function GET() {
         masteredCards: sanitizeStringArray(row.mastered_cards),
         bestQuizScore: row.best_quiz_score,
         chapter2Score: row.chapter2_score,
+        chapter3Score: row.chapter3_score,
         preferredLang: row.preferred_lang === "vi" ? "vi" : "en",
       },
       updatedAt: row.updated_at,
@@ -80,7 +86,7 @@ export async function GET() {
     console.error("GET /api/progress error:", err);
     return NextResponse.json(
       { error: "Failed to load account progress" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -100,6 +106,7 @@ export async function PUT(request: NextRequest) {
     const incomingCards = sanitizeStringArray(body.masteredCards);
     const incomingScore = sanitizeScore(body.bestQuizScore);
     const chapter2Score = sanitizeScore(body.chapter2Score, 8);
+    const chapter3Score = sanitizeScore(body.chapter3Score, 8);
     const incomingLang = body.preferredLang === "vi" ? "vi" : "en";
 
     await ensureProgressTable();
@@ -118,16 +125,22 @@ export async function PUT(request: NextRequest) {
         `SELECT completed_lessons, mastered_cards, best_quiz_score
          FROM user_progress
          WHERE user_id = $1`,
-        [session.user.id]
+        [session.user.id],
       );
 
       if (existing.rows.length > 0) {
         const prev = existing.rows[0];
         finalLessons = Array.from(
-          new Set([...sanitizeStringArray(prev.completed_lessons), ...incomingLessons])
+          new Set([
+            ...sanitizeStringArray(prev.completed_lessons),
+            ...incomingLessons,
+          ]),
         );
         finalCards = Array.from(
-          new Set([...sanitizeStringArray(prev.mastered_cards), ...incomingCards])
+          new Set([
+            ...sanitizeStringArray(prev.mastered_cards),
+            ...incomingCards,
+          ]),
         );
         const prevScore = prev.best_quiz_score;
         if (prevScore === null) {
@@ -140,27 +153,33 @@ export async function PUT(request: NextRequest) {
       }
     }
 
-    const { rows } = await pool.query<{ updated_at: string; chapter2_score: number | null }>(
+    const { rows } = await pool.query<{
+      updated_at: string;
+      chapter2_score: number | null;
+      chapter3_score: number | null;
+    }>(
       `INSERT INTO user_progress (
-         user_id, completed_lessons, mastered_cards, best_quiz_score, chapter2_score, preferred_lang, updated_at
+         user_id, completed_lessons, mastered_cards, best_quiz_score, chapter2_score, chapter3_score, preferred_lang, updated_at
        )
-       VALUES ($1, $2::jsonb, $3::jsonb, $4, $5, $6, NOW())
+       VALUES ($1, $2::jsonb, $3::jsonb, $4, $5, $6, $7, NOW())
        ON CONFLICT (user_id) DO UPDATE SET
          completed_lessons = EXCLUDED.completed_lessons,
          mastered_cards = EXCLUDED.mastered_cards,
          best_quiz_score = EXCLUDED.best_quiz_score,
          chapter2_score = GREATEST(user_progress.chapter2_score, EXCLUDED.chapter2_score),
+         chapter3_score = GREATEST(user_progress.chapter3_score, EXCLUDED.chapter3_score),
          preferred_lang = EXCLUDED.preferred_lang,
          updated_at = NOW()
-       RETURNING updated_at, chapter2_score`,
+       RETURNING updated_at, chapter2_score, chapter3_score`,
       [
         session.user.id,
         JSON.stringify(finalLessons),
         JSON.stringify(finalCards),
         finalScore,
         chapter2Score,
+        chapter3Score,
         incomingLang,
-      ]
+      ],
     );
 
     return NextResponse.json({
@@ -170,6 +189,7 @@ export async function PUT(request: NextRequest) {
         masteredCards: finalCards,
         bestQuizScore: finalScore,
         chapter2Score: rows[0].chapter2_score,
+        chapter3Score: rows[0].chapter3_score,
         preferredLang: incomingLang,
       },
       updatedAt: rows[0]?.updated_at ?? new Date().toISOString(),
@@ -178,7 +198,7 @@ export async function PUT(request: NextRequest) {
     console.error("PUT /api/progress error:", err);
     return NextResponse.json(
       { error: "Failed to save account progress" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -24,9 +24,9 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DDIA v2 Study Guide — Architecture & Nonfunctional Requirements",
+  title: "DDIA v2 Study Guide — Data Systems and Query Languages",
   description:
-    "A bilingual, interactive study guide to Designing Data-Intensive Applications (2nd Edition) by Martin Kleppmann & Chris Riccomini. Explore Chapters 1 and 2 with bite-sized summaries, real-world analogies, interactive architecture labs, flashcards, quizzes and technical English practice.",
+    "A bilingual, interactive study guide to Designing Data-Intensive Applications (2nd Edition) by Martin Kleppmann & Chris Riccomini. Explore Chapters 1–3 with bite-sized summaries, real-world analogies, interactive architecture labs, flashcards, quizzes and technical English practice.",
   keywords: [
     "Designing Data-Intensive Applications",
     "DDIA 2nd Edition",

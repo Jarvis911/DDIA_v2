@@ -24,13 +24,17 @@ A bilingual interactive learning companion for ***Designing Data-Intensive Appli
 
 Use the sidebar chapter selector to switch chapters. Chapter 2 includes five interactive exercises, ten flashcards, eight scenario questions and a printable summary. The study notes follow the public O’Reilly chapter outlines. Examples and exercises illustrate the concepts independently.
 
+### Chapter 3 — Data Models and Query Languages
+
+Eight bilingual lessons follow the [public chapter outline](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/ch03.html). The chapter covers documents, joins, analytical schemas, property graphs, RDF and Datalog, GraphQL, event sourcing and CQRS, and numerical data models. Model Lab uses worked examples with selectable inputs and simulated outputs. Review with 16 flashcards, eight quiz questions and a printable summary.
+
 ### Technical English
 
-Open Vocabulary (`/#vocabulary`) to search 30 terms in English or Vietnamese. Practice by filling in the missing term before revealing the answer. Self-rated recall schedules reviews after 1, 3, 7, 14, 30 and 60 days. Misses return after 10 minutes. Sessions prioritize due terms and include up to ten items. Review schedules stay in local storage, separately for guests and each signed-in account. Pronunciation uses browser speech synthesis when available.
+Open Vocabulary (`/#vocabulary`) to search 50 terms in English or Vietnamese. Practice by filling in the missing term before revealing the answer. Self-rated recall schedules reviews after 1, 3, 7, 14, 30 and 60 days. Misses return after 10 minutes. Sessions prioritize due terms and include up to ten items. Review schedules stay in local storage, separately for guests and each signed-in account. Pronunciation uses browser speech synthesis when available.
 
 Run `node --test scripts/*.test.mjs` with Node 24 to check the study data and review logic.
 
-For account sync, run `node scripts/migrate.mjs` with the intended development `DATABASE_URL` to add the nullable `chapter2_score` column. The existing `best_quiz_score` stores Chapter 1 results.
+For account sync, run `node scripts/migrate.mjs` with the intended development `DATABASE_URL` to add the nullable `chapter2_score` and `chapter3_score` columns. The existing `best_quiz_score` stores Chapter 1 results.
 
 ## Features
 - **Account-Based Cloud Sync (Better Auth + Neon Postgres)**: Sign up / sign in with email & password to save and sync completed lessons, mastered flashcards, quiz scores, and language preference across devices — guest progress automatically merges on login

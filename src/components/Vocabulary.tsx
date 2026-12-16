@@ -275,7 +275,7 @@ export function Vocabulary({
               onChange={(e) => setChapter(+e.target.value)}
             >
               <option value={0}>{t("All chapters", "Tất cả chương")}</option>
-              {[1, 2].map((c) => (
+              {[1, 2, 3].map((c) => (
                 <option key={c} value={c}>
                   {t("Chapter", "Chương")} {c}
                 </option>

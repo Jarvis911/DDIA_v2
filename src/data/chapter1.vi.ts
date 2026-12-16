@@ -26,7 +26,7 @@ export const BOOK_CHAPTERS_VI: BookChapter[] = [
     part: "Part I: Foundations of Data Systems",
     title: "Mô hình Dữ liệu & Ngôn ngữ Truy vấn",
     subtitle: "Quan hệ (SQL), Tài liệu (Document), Đồ thị (Graph)",
-    available: false,
+    available: true,
   },
   {
     number: 4,

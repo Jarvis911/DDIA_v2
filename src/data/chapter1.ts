@@ -66,7 +66,8 @@ export interface Lesson {
     | "cloud-separation"
     | "single-vs-distributed"
     | "law-privacy"
-    | "requirements";
+    | "requirements"
+    | "models";
 }
 
 export interface Flashcard {
@@ -124,7 +125,7 @@ export const BOOK_CHAPTERS: BookChapter[] = [
     part: "Part I: Foundations of Data Systems",
     title: "Data Models and Query Languages",
     subtitle: "Relational, Document, Graph & Declarative Queries",
-    available: false,
+    available: true,
   },
   {
     number: 4,

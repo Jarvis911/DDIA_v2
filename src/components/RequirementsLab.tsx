@@ -153,22 +153,20 @@ export function RequirementsLab({
 }
 
 export function RequirementsSummary({
+  title,
   lang,
   lessons,
   jump,
 }: {
   lang: Lang;
+  title: string;
   lessons: Lesson[];
   jump: (id: string) => void;
 }) {
   return (
     <section className="m3-card p-6 space-y-5">
       <div className="flex justify-between gap-2">
-        <h2 className="font-display font-bold text-xl">
-          {lang === "vi"
-            ? "Chương 2 · Yêu cầu phi chức năng"
-            : "Chapter 2 · Nonfunctional requirements"}
-        </h2>
+        <h2 className="font-display font-bold text-xl">{title}</h2>
         <button
           className="no-print text-[var(--g-blue-text)] cursor-pointer"
           onClick={() => window.print()}

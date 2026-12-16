@@ -16,6 +16,7 @@ import {
 import type { Lesson } from "@/data/chapter1";
 import { UI_STRINGS, type Lang } from "@/data/i18n";
 import { ArchitectureArt } from "./ArchitectureArt";
+import { ModelLab } from "./ModelLab";
 import { RequirementsLab } from "./RequirementsLab";
 import { LessonDiagram } from "./LessonDiagram";
 
@@ -125,7 +126,9 @@ export function LessonView({
 
       {/* Custom Interactive Diagram */}
       <section>
-        {lesson.diagramId === "requirements" ? (
+        {lesson.diagramId === "models" ? (
+          <ModelLab key={lesson.id} lang={lang} index={lessonIndex} />
+        ) : lesson.diagramId === "requirements" ? (
           <RequirementsLab key={lesson.id} lang={lang} lesson={lesson} />
         ) : (
           <LessonDiagram diagramId={lesson.diagramId} lang={lang} />
@@ -151,9 +154,11 @@ export function LessonView({
                   {concept.tag}
                 </span>
               </div>
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                {concept.summary}
-              </p>
+              {lesson.diagramId !== "models" && (
+                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                  {concept.summary}
+                </p>
+              )}
               <div className="mt-3.5 p-3.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-xs sm:text-sm text-[var(--text-primary)]">
                 <span className="font-semibold text-[var(--g-blue)] mr-1.5">
                   {t.realExampleLabel}
@@ -316,7 +321,8 @@ export function LessonView({
             }}
             className="px-5 py-2.5 rounded-full bg-[var(--g-green)] hover:opacity-95 text-[var(--g-on-primary)] text-sm font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
-            {lesson.diagramId === "requirements"
+            {lesson.diagramId === "requirements" ||
+            lesson.diagramId === "models"
               ? lang === "vi"
                 ? "Thực hành"
                 : "Try the lab"

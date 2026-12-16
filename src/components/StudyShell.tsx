@@ -47,6 +47,8 @@ import {
   CHAPTER_1_LESSONS_VI,
 } from "@/data/chapter1.vi";
 import { UI_STRINGS, type Lang } from "@/data/i18n";
+import { chapter3 } from "@/data/chapter3";
+import { ModelLab } from "./ModelLab";
 import { chapter2 } from "@/data/chapter2";
 import { RequirementsLab, RequirementsSummary } from "./RequirementsLab";
 import { authClient } from "@/lib/auth-client";
@@ -68,6 +70,7 @@ interface ProgressState {
   completedLessons: string[];
   masteredCards: string[];
   chapter2Score: number | null;
+  chapter3Score: number | null;
   bestQuizScore: number | null;
 }
 
@@ -75,6 +78,7 @@ const EMPTY_PROGRESS: ProgressState = {
   completedLessons: [],
   masteredCards: [],
   chapter2Score: null,
+  chapter3Score: null,
   bestQuizScore: null,
 };
 
@@ -92,6 +96,8 @@ function readLocalProgress(key: string): ProgressState {
         : [],
       chapter2Score:
         typeof parsed.chapter2Score === "number" ? parsed.chapter2Score : null,
+      chapter3Score:
+        typeof parsed.chapter3Score === "number" ? parsed.chapter3Score : null,
       bestQuizScore:
         typeof parsed.bestQuizScore === "number" ? parsed.bestQuizScore : null,
     };
@@ -105,6 +111,7 @@ function hasAnyProgress(p: ProgressState): boolean {
     p.completedLessons.length > 0 ||
     p.masteredCards.length > 0 ||
     p.chapter2Score !== null ||
+    p.chapter3Score !== null ||
     p.bestQuizScore !== null
   );
 }
@@ -138,23 +145,25 @@ export function StudyShell() {
   const t = UI_STRINGS[lang];
   const isVi = lang === "vi";
   const [chapter, setChapter] = useState(1);
-  const second = chapter === 2;
-  const lessons = second
-    ? chapter2[lang].lessons
+  const extra =
+    chapter === 3 ? chapter3[lang] : chapter === 2 ? chapter2[lang] : null;
+  const lessons = extra
+    ? extra.lessons
     : isVi
       ? CHAPTER_1_LESSONS_VI
       : CHAPTER_1_LESSONS;
-  const cards = second
-    ? chapter2[lang].cards
+  const cards = extra
+    ? extra.cards
     : isVi
       ? CHAPTER_1_FLASHCARDS_VI
       : CHAPTER_1_FLASHCARDS;
-  const questions = second
-    ? chapter2[lang].questions
+  const questions = extra
+    ? extra.questions
     : isVi
       ? CHAPTER_1_QUIZ_VI
       : CHAPTER_1_QUIZ;
-  const scoreKey = second ? "chapter2Score" : "bestQuizScore";
+  const scoreKey =
+    chapter === 3 ? "chapter3Score" : extra ? "chapter2Score" : "bestQuizScore";
   const bestScore = progress[scoreKey];
   const mastered = cards
     .filter((c) => progress.masteredCards.includes(c.id))
@@ -164,7 +173,9 @@ export function StudyShell() {
   ).length;
   const chapterLabel = (isVi ? "Chương " : "Chapter ") + chapter;
   const searchHint =
-    (isVi ? "Tìm trong " : "Search ") + chapterLabel + " (SLO, p99, fan-out…)";
+    (isVi ? "Tìm trong " : "Search ") +
+    chapterLabel +
+    (chapter === 3 ? " (SQL, Cypher, CQRS…)" : " (SLO, p99, fan-out…)");
   const bookChapters = isVi ? BOOK_CHAPTERS_VI : BOOK_CHAPTERS;
 
   const openPortal = (words: boolean) => {
@@ -184,9 +195,10 @@ export function StudyShell() {
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains("dark"));
     try {
-      if (localStorage.getItem("ddia-chapter") === "2") {
-        setChapter(2);
-        setActiveLessonId(chapter2.en.lessons[0].id);
+      const saved = Number(localStorage.getItem("ddia-chapter"));
+      if (saved === 2 || saved === 3) {
+        setChapter(saved);
+        setActiveLessonId((saved === 3 ? chapter3 : chapter2).en.lessons[0].id);
       }
       const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
       if (savedLang === "vi" || savedLang === "en") {
@@ -283,6 +295,7 @@ export function StudyShell() {
             masteredCards: resolved.masteredCards,
             bestQuizScore: resolved.bestQuizScore,
             chapter2Score: resolved.chapter2Score ?? null,
+            chapter3Score: resolved.chapter3Score ?? null,
           });
           try {
             if (merged) localStorage.removeItem(GUEST_STORAGE_KEY);
@@ -296,6 +309,7 @@ export function StudyShell() {
             masteredCards: data.progress.masteredCards,
             bestQuizScore: data.progress.bestQuizScore,
             chapter2Score: data.progress.chapter2Score ?? null,
+            chapter3Score: data.progress.chapter3Score ?? null,
           });
           if (data.exists && data.progress.preferredLang) {
             setLang(data.progress.preferredLang);
@@ -461,7 +475,11 @@ export function StudyShell() {
     setChapter(number);
     setSearchQuery("");
     jumpToLesson(
-      number === 2 ? chapter2.en.lessons[0].id : CHAPTER_1_LESSONS[0].id,
+      number === 3
+        ? chapter3.en.lessons[0].id
+        : number === 2
+          ? chapter2.en.lessons[0].id
+          : CHAPTER_1_LESSONS[0].id,
     );
     try {
       localStorage.setItem("ddia-chapter", String(number));
@@ -541,7 +559,16 @@ export function StudyShell() {
     },
     {
       id: "lab",
-      label: second ? (isVi ? "Thực hành" : "Metrics Lab") : t.tabs.lab,
+      label:
+        chapter === 3
+          ? isVi
+            ? "Thực hành"
+            : "Model Lab"
+          : extra
+            ? isVi
+              ? "Thực hành"
+              : "Metrics Lab"
+            : t.tabs.lab,
       icon: Sliders,
     },
     {
@@ -927,7 +954,9 @@ export function StudyShell() {
               )}
 
               {activeTab === "lab" &&
-                (second ? (
+                (chapter === 3 ? (
+                  <ModelLab lang={lang} />
+                ) : extra ? (
                   <RequirementsLab lang={lang} />
                 ) : (
                   <TradeOffLab lang={lang} />
@@ -954,8 +983,11 @@ export function StudyShell() {
               )}
 
               {activeTab === "cheatsheet" &&
-                (second ? (
+                (extra ? (
                   <RequirementsSummary
+                    title={
+                      chapterLabel + " · " + bookChapters[chapter - 1].title
+                    }
                     lang={lang}
                     lessons={lessons}
                     jump={jumpToLesson}
@@ -995,7 +1027,7 @@ export function StudyShell() {
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={second ? searchHint : t.searchModalPlaceholder}
+                placeholder={extra ? searchHint : t.searchModalPlaceholder}
                 className="w-full bg-transparent text-sm sm:text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
               />
               <button
@@ -1010,7 +1042,7 @@ export function StudyShell() {
               {searchResults.length === 0 ? (
                 <div className="py-10 text-center text-sm text-[var(--text-secondary)]">
                   {t.searchEmptyPrefix} &ldquo;{searchQuery}&rdquo;.{" "}
-                  {second ? searchHint : t.searchEmptyHint}
+                  {extra ? searchHint : t.searchEmptyHint}
                 </div>
               ) : (
                 searchResults.map((res, idx) => (
