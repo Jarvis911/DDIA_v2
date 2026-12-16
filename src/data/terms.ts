@@ -13,20 +13,22 @@ export const terms = [
         ] as const,
     )
     .sort((a, b) => a[0] - b[0]),
-  ...Object.entries(units).flatMap(([chapter, rows]) =>
-    rows.flatMap((row) =>
-      row.ideas.map(
-        (term) =>
-          [
-            Number(chapter),
-            term.word,
-            term.vi,
-            term.definition[0],
-            term.example,
-          ] as const,
+  ...Object.entries(units)
+    .filter(([chapter]) => Number(chapter) > 4)
+    .flatMap(([chapter, rows]) =>
+      rows.flatMap((row) =>
+        row.ideas.map(
+          (term) =>
+            [
+              Number(chapter),
+              term.word,
+              term.vi,
+              term.definition[0],
+              term.example,
+            ] as const,
+        ),
       ),
     ),
-  ),
 ] as const;
 
 export type Review = { due: number; level: number };

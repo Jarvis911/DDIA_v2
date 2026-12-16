@@ -547,6 +547,175 @@ const exercises: Exercise[] = [
       "Có 3 × 4 vị trí. Năm vị trí có điểm nên bảy vị trí chưa biết. Thiếu điểm khác với điểm bằng không.",
     ],
   },
+
+  {
+    number: "4.1",
+    scenario: [
+      "A sorted file has block starts 10, 40 and 70.",
+      "Tệp đã sắp có các khóa đầu khối 10, 40 và 70.",
+    ],
+    question: [
+      "Which block could contain key 63?",
+      "Khối nào có thể chứa khóa 63?",
+    ],
+    options: [
+      ["10", "10"],
+      ["40", "40"],
+      ["70", "70"],
+    ],
+    correctIndex: 1,
+    explanation: [
+      "40 ≤ 63 < 70. The sparse index chooses the last start no greater than the key.",
+      "40 ≤ 63 < 70. Chỉ mục thưa chọn mốc cuối không vượt quá khóa.",
+    ],
+  },
+  {
+    number: "4.1",
+    scenario: [
+      "An older file holds a value and a newer file holds its deletion marker.",
+      "Tệp cũ giữ giá trị và tệp mới giữ dấu xóa.",
+    ],
+    question: [
+      "What could happen if a partial merge drops the marker and leaves the older file visible?",
+      "Nếu gộp một phần bỏ dấu xóa nhưng vẫn để tệp cũ hiển thị thì sao?",
+    ],
+    options: [
+      ["The older file is removed automatically", "Tệp cũ tự biến mất"],
+      [
+        "The value remains hidden by sorting alone",
+        "Thứ tự sắp xếp tự che giá trị",
+      ],
+      ["The deleted value reappears", "Giá trị bị xóa có thể hiện lại"],
+    ],
+    correctIndex: 2,
+    explanation: [
+      "A lookup may now reach the old value without seeing the delete. Check overlapping files and snapshots before removing markers.",
+      "Lượt đọc có thể gặp giá trị cũ trước khi thấy dấu xóa. Kiểm tra tệp chồng lấn và ảnh chụp trước khi bỏ dấu.",
+    ],
+  },
+  {
+    number: "4.2",
+    scenario: [
+      "A root points to 100 internal pages. Each points to 100 leaves with 50 records each, all full.",
+      "Gốc trỏ đến 100 trang trong. Mỗi trang trỏ đến 100 lá đầy, mỗi lá 50 bản ghi.",
+    ],
+    question: [
+      "How many records fit in the leaves?",
+      "Các lá chứa bao nhiêu bản ghi?",
+    ],
+    options: [
+      ["500,000", "500.000"],
+      ["5,000", "5.000"],
+      ["10,000", "10.000"],
+    ],
+    correctIndex: 0,
+    explanation: [
+      "Multiply 100 × 100 × 50. Internal links do not count as leaf records.",
+      "Nhân 100 × 100 × 50. Con trỏ ở trang trong không tính là bản ghi ở lá.",
+    ],
+  },
+  {
+    number: "4.2",
+    scenario: [
+      "A split updates two children and their parent. The machine crashes after one page reaches disk.",
+      "Tách trang làm đổi hai trang con và trang cha. Máy sập sau khi mới ghi một trang.",
+    ],
+    question: [
+      "Which mechanism supports recovery of incomplete page updates?",
+      "Cơ chế nào hỗ trợ phục hồi thay đổi dang dở?",
+    ],
+    options: [
+      ["A larger fan-out alone", "Chỉ tăng số nhánh"],
+      ["A durable write-ahead log", "Nhật ký ghi trước đã lưu bền"],
+      ["An additional secondary index", "Thêm chỉ mục phụ"],
+    ],
+    correctIndex: 1,
+    explanation: [
+      "The log preserves recovery information before modified pages reach disk. Tree shape alone cannot repair torn changes.",
+      "Nhật ký lưu thông tin phục hồi trước khi ghi trang đã sửa. Hình dạng cây không tự sửa các thay đổi dang dở.",
+    ],
+  },
+  {
+    number: "4.3",
+    scenario: [
+      "Product A matches 10100 and product B matches 01001, left to right.",
+      "Sản phẩm A khớp 10100 và B khớp 01001, đọc từ trái sang phải.",
+    ],
+    question: ["Which mask selects A or B?", "Mặt nạ chọn A hoặc B là gì?"],
+    options: [
+      ["11101", "11101"],
+      ["00000", "00000"],
+      ["10101", "10101"],
+    ],
+    correctIndex: 0,
+    explanation: [
+      "Bitwise OR retains each position set in either input. AND would require both products on the same row.",
+      "OR giữ mọi vị trí có ít nhất một bit 1. AND đòi hỏi cùng dòng khớp cả hai sản phẩm.",
+    ],
+  },
+  {
+    number: "4.3",
+    scenario: [
+      "A cube stores only daily revenue per store.",
+      "Khối chỉ giữ doanh thu ngày theo cửa hàng.",
+    ],
+    question: [
+      "Which query requires additional detail?",
+      "Truy vấn nào cần thêm chi tiết?",
+    ],
+    options: [
+      ["Monthly revenue per store", "Doanh thu tháng mỗi cửa hàng"],
+      ["Daily revenue across all stores", "Doanh thu ngày toàn hệ thống"],
+      [
+        "Revenue by product within a store",
+        "Doanh thu từng sản phẩm trong cửa hàng",
+      ],
+    ],
+    correctIndex: 2,
+    explanation: [
+      "Product identity was discarded. The other totals can be summed across days or stores for these additive amounts.",
+      "Định danh sản phẩm đã bị bỏ. Hai tổng kia cộng được theo ngày hoặc cửa hàng vì doanh thu ở đây có tính cộng.",
+    ],
+  },
+  {
+    number: "4.4",
+    scenario: [
+      "Two documents both contain data and systems.",
+      "Hai tài liệu đều chứa data và systems.",
+    ],
+    question: [
+      "What extra evidence lets an index check the exact phrase data systems without opening the documents?",
+      "Dữ liệu gì giúp kiểm tra đúng cụm data systems ngay trong chỉ mục?",
+    ],
+    options: [
+      ["Document length alone", "Chỉ độ dài tài liệu"],
+      ["Token positions", "Vị trí từng từ"],
+      ["Embedding dimensions", "Số chiều vector"],
+    ],
+    correctIndex: 1,
+    explanation: [
+      "Adjacent ordered positions establish the phrase. Shared terms alone do not establish adjacency.",
+      "Vị trí liền nhau đúng thứ tự xác nhận cụm từ. Có cùng từ chưa chứng minh chúng đứng cạnh nhau.",
+    ],
+  },
+  {
+    number: "4.4",
+    scenario: [
+      "A flat scan and an approximate search use the same metric. They share 18 of the top 20 results.",
+      "Quét phẳng và tìm gần đúng dùng chung độ đo, trùng 18 trong 20 kết quả đầu.",
+    ],
+    question: ["What is recall@20?", "Recall@20 bằng bao nhiêu?"],
+    options: [
+      ["90%", "90%"],
+      ["10%", "10%"],
+      ["18%", "18%"],
+    ],
+    correctIndex: 0,
+    explanation: [
+      "18 divided by 20 is 90%. This measures agreement with the exact baseline, not user satisfaction.",
+      "18 chia 20 là 90%. Đây là mức khớp kết quả chính xác, chưa cho biết người dùng có hài lòng không.",
+    ],
+  },
 ];
 export function practice(lessons: Lesson[], lang: "en" | "vi") {
   const k = lang === "vi" ? 1 : 0;

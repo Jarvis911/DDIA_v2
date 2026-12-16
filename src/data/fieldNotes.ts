@@ -289,4 +289,70 @@ export const fieldNotes: Record<string, FieldNote> = {
       "Giữ trạng thái chưa quan sát. Với thang 1–5, điền 0 cho phim chưa xem là tự gán ý chê. Dùng mặt nạ hoặc biểu diễn thưa để khi huấn luyện vẫn phân biệt được điểm bị thiếu.",
     ],
   },
+
+  "4.1": {
+    page: "4–9 · Fig. 4-2–4-4",
+    kind: "flow",
+    nodes: ["RAM", "SSTable", "Merge"],
+    title: ["Looking for an absent key", "Tìm một khóa chưa từng được ghi"],
+    prompt: [
+      "The memtable lacks k. Five of six SSTable filters are negative and one is positive. Without further pruning, how many files need a data lookup?",
+      "Memtable không có khóa k. Trong sáu SSTable, năm bộ lọc trả âm tính và một bộ lọc trả dương tính. Cần kiểm tra dữ liệu của bao nhiêu tệp nếu không có chỉ mục phụ nào khác?",
+    ],
+    answer: [
+      "One file remains a candidate. If its block lacks k, that was a false positive. The benefit is the five lookups avoided.",
+      "Chỉ một tệp còn là ứng viên. Nếu đọc khối mà vẫn không có k, đó là dương tính giả. Giá trị của bộ lọc nằm ở năm lần tra cứu đã tránh được.",
+    ],
+  },
+  "4.2": {
+    page: "11–14 · Fig. 4-5, 4-6",
+    kind: "flow",
+    nodes: ["Root", "200–300", "250–270"],
+    title: [
+      "Does every update to a full page split it?",
+      "Trang đã đầy thì cập nhật luôn phải tách trang?",
+    ],
+    prompt: [
+      "On a full leaf, one operation replaces a value with an equal-sized value. Another adds a new key. Assume in-place updates and no extra versions. Which needs more space?",
+      "Cùng một trang lá đầy, thao tác thứ nhất sửa giá trị có cùng độ dài, thao tác thứ hai chèn khóa mới. Giả sử cây ghi đè tại chỗ và không lưu thêm phiên bản. Thao tác nào cần thêm không gian?",
+    ],
+    answer: [
+      "The insert needs another entry and may split the page. The same-size replacement can reuse space. Record the insert/update mix when comparing engines.",
+      "Chèn khóa mới cần chỗ cho mục mới và có thể gây tách trang. Sửa cùng độ dài có thể dùng lại chỗ cũ. Vì vậy tỷ lệ chèn và cập nhật là thông tin cần có khi so hai bộ máy lưu trữ.",
+    ],
+  },
+  "4.3": {
+    page: "23–30 · Fig. 4-7–4-9",
+    kind: "flow",
+    nodes: ["10110", "AND 01110", "00110"],
+    title: [
+      "Filtering product and store with five bits",
+      "Lọc sản phẩm và cửa hàng bằng năm bit",
+    ],
+    prompt: [
+      "Read left to right, one position per row. The first bitmap marks a product and the second a store. Which rows satisfy both?",
+      "Đọc từ trái sang phải, mỗi vị trí là một dòng. Dãy đầu đánh dấu sản phẩm cần tìm, dãy sau đánh dấu cửa hàng. Dòng nào thỏa cả hai?",
+    ],
+    answer: [
+      "Only rows 3 and 4 have both bits set. Sum the amounts at those positions. OR would also include rows meeting just one condition.",
+      "Chỉ dòng 3 và 4 có bit 1 ở cả hai dãy. Đọc số tiền tại hai vị trí đó rồi cộng. Nếu dùng OR, bạn sẽ lấy cả những dòng chỉ thỏa một điều kiện.",
+    ],
+  },
+  "4.4": {
+    page: "34–37 · Fig. 4-11",
+    kind: "fork",
+    nodes: ["Query", "IVF", "HNSW"],
+    title: [
+      "The closest result across a cluster boundary",
+      "Kết quả gần nhất ở bên kia ranh giới cụm",
+    ],
+    prompt: [
+      "IVF probes only the cluster with the nearest centroid. Could a point in another cluster be closer than every point in the chosen cluster?",
+      "IVF chỉ tìm trong cụm có tâm gần truy vấn nhất. Một điểm ở cụm bên cạnh có thể gần truy vấn hơn mọi điểm trong cụm đã chọn không?",
+    ],
+    answer: [
+      "Yes. Centroid distance does not rank every individual point. Probe more clusters and compare recall@k and response time on the same queries before adding hardware.",
+      "Có. Khoảng cách đến tâm không quyết định thứ tự từng điểm. Thử mở rộng số cụm, đo lại recall@k và thời gian phản hồi trên cùng tập truy vấn trước khi tăng tài nguyên.",
+    ],
+  },
 };

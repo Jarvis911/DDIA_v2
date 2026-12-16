@@ -171,7 +171,7 @@ export function StudyShell() {
       : CHAPTER_1_LESSONS;
   const [applied, setApplied] = useState(true);
   const supplement = useMemo(
-    () => (chapter <= 3 ? practice(lessons, lang) : null),
+    () => (chapter <= 4 ? practice(lessons, lang) : null),
     [lessons, lang, chapter],
   );
   const baseCards = extra
@@ -1011,7 +1011,7 @@ export function StudyShell() {
                 />
               )}
 
-              {activeTab === "lab" && chapter <= 3 && (
+              {activeTab === "lab" && chapter <= 4 && (
                 <PracticeLab chapter={chapter} key={chapter} vi={isVi} />
               )}
               {activeTab === "lab" &&

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildChapter } from "../src/data/course.ts";
 import { BOOK_CHAPTERS } from "../src/data/chapter1.ts";
+import { foundationWords } from "../src/data/foundationWords.ts";
 import { terms } from "../src/data/terms.ts";
 
 test("all chapters can be opened", () => {
@@ -37,7 +38,9 @@ for (let n = 4; n <= 14; n++) {
       }
       assert.deepEqual(
         lessons.flatMap((l) => l.coreConcepts.map((c) => c.name)),
-        terms.filter(([c]) => c === n).map((t) => t[1]),
+        terms
+          .filter(([c, word]) => c === n && !foundationWords[word]?.added)
+          .map((t) => t[1]),
       );
     }
   });

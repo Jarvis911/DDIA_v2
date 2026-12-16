@@ -4,6 +4,7 @@ const headings = [
   "Đánh đổi trong kiến trúc hệ thống dữ liệu",
   "Xác định yêu cầu phi chức năng",
   "Mô hình dữ liệu và ngôn ngữ truy vấn",
+  "Lưu trữ và truy xuất",
 ];
 export default function Foundations() {
   return (
@@ -11,13 +12,14 @@ export default function Foundations() {
       <a href="/" className="text-[var(--g-blue-text)] underline">
         ← Quay lại bài học
       </a>
-      <h1 className="text-3xl font-bold">DDIA 2e · Ba chương nền tảng</h1>
+      <h1 className="text-3xl font-bold">DDIA 2e · Bốn chương nền tảng</h1>
       <p className="leading-relaxed">
         Khi xây bảng tin, bạn sẽ lưu dữ liệu ở đâu, làm sao biết bảng tin đủ
         nhanh và biểu diễn quan hệ theo dõi như thế nào? Ba chương đầu lần lượt
-        cho ta cách chọn kiến trúc, đo kết quả và mô hình hóa dữ liệu. Số trang
-        bên dưới tính theo từng tệp PDF của chương. Các tình huống và hình minh
-        họa được biên soạn để thực hành.
+        cho ta cách chọn kiến trúc, đo kết quả và mô hình hóa dữ liệu. Chương 4
+        đi tiếp xuống các trang và tệp mà cơ sở dữ liệu phải đọc, ghi để phục vụ
+        truy vấn. Số trang bên dưới tính theo từng tệp PDF của chương. Các tình
+        huống và hình minh họa được biên soạn để thực hành.
       </p>
       <nav className="grid gap-2">
         {headings.map((h, i) => (
@@ -57,7 +59,7 @@ export default function Foundations() {
       ))}
       <section className="space-y-4 border-t pt-6">
         <h2 className="text-2xl font-bold">
-          Ghép ba chương vào một quyết định
+          Ghép bốn chương vào một quyết định
         </h2>
         <p className="leading-relaxed">
           Một người sửa bài đăng. Tại sao bảng tin của bạn bè vẫn hiện câu cũ?
@@ -72,6 +74,13 @@ export default function Foundations() {
           gom nhiều mã để đọc cùng lúc và giảm số nơi cần sửa. Vẫn phải kiểm tra
           độ mới của cache nội dung. Quyết định cuối cùng phụ thuộc vào tần suất
           đọc, sửa và giới hạn trễ đã hứa với người dùng.
+        </p>
+        <p className="leading-relaxed">
+          Đến chương 4, hãy xét thứ tự khóa. Chỉ mục theo (người nhận, thời
+          điểm) giúp đọc các bài gần nhất của một người trong một khoảng khóa.
+          Nhưng nếu đã chèn mã bài vào hàng triệu bảng tin, từng mục chỉ mục vẫn
+          phải được ghi và có thể được ghi lại khi gộp tệp. Hãy đo cả thời gian
+          mở bảng tin và lượng ghi vật lý khi một tác giả nổi tiếng đăng bài.
         </p>
       </section>
     </main>

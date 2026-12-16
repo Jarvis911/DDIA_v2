@@ -82,13 +82,13 @@ export function LessonView({
           ))}
           <a
             className="inline-block text-sm underline underline-offset-4 text-[var(--g-blue-text)]"
-            href="/foundations"
+            href={"/foundations#c" + lesson.number.split(".")[0]}
             target="_blank"
             rel="noreferrer"
           >
             {vi
-              ? "Đọc liền mạch chương 1–3 bằng tiếng Việt"
-              : "Read chapters 1–3 together in Vietnamese"}{" "}
+              ? "Đọc liền mạch chương 1–4 bằng tiếng Việt"
+              : "Read chapters 1–4 together in Vietnamese"}{" "}
             ↗
           </a>
         </section>
@@ -151,8 +151,8 @@ export function LessonView({
               </summary>
               <p className="text-sm text-[var(--text-secondary)] my-3">
                 {vi
-                  ? "Bài tập do nhóm biên soạn theo đề mục và phần xem trước công khai. O’Reilly có thể yêu cầu đăng nhập để đọc toàn văn."
-                  : "Original exercises based on public headings and previews. O’Reilly may require sign-in for full access."}
+                  ? "Bài tập được biên soạn để thực hành các chủ đề dưới đây. O’Reilly có thể yêu cầu đăng nhập để đọc toàn văn."
+                  : "Original exercises for the topics below. O’Reilly may require sign-in for full access."}
               </p>
               <ul className="space-y-2 text-sm">
                 {lesson.studyGuide.sections.map((section) => (

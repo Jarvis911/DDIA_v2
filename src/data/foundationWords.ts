@@ -1,3 +1,4 @@
+import { units } from "./units.ts";
 interface Word {
   number: string;
   translation: string;
@@ -7,6 +8,22 @@ interface Word {
   added: boolean;
 }
 export const foundationWords: Record<string, Word> = {
+  ...Object.fromEntries(
+    units[4].flatMap((row, i) =>
+      row.ideas.map((t) => [
+        t.word,
+        {
+          number: "4." + (i + 1),
+          translation: t.vi,
+          definition: t.definition[0],
+          meaning: t.definition[1],
+          example: t.example,
+          added: false,
+        },
+      ]),
+    ),
+  ),
+
   "trade-off": {
     number: "1.1",
     translation: "sự đánh đổi",
@@ -772,6 +789,206 @@ export const foundationWords: Record<string, Word> = {
       "An agreement specifying commitments and consequences for missing them.",
     meaning: "Thỏa thuận nêu cam kết dịch vụ và hệ quả nếu không đạt.",
     example: "The service level agreement specifies credits for downtime.",
+    added: true,
+  },
+
+  "lsm-tree": {
+    number: "4.1",
+    translation: "cây hợp nhất theo nhật ký",
+    definition: "An index that buffers writes and merges sorted runs.",
+    meaning: "Cấu trúc gom ghi rồi hợp nhất các dãy đã sắp xếp.",
+    example: "An LSM-tree trades background merging for efficient ingestion.",
+    added: true,
+  },
+  sstable: {
+    number: "4.1",
+    translation: "bảng sắp xếp bất biến",
+    definition: "An immutable file of entries ordered by key.",
+    meaning: "Tệp bất biến lưu mục theo thứ tự khóa.",
+    example: "Each SSTable has its own index.",
+    added: true,
+  },
+  "sparse index": {
+    number: "4.1",
+    translation: "chỉ mục thưa",
+    definition: "An index storing positions for selected keys.",
+    meaning: "Chỉ mục chỉ lưu vị trí của một số khóa mốc.",
+    example: "A sparse index locates the block to search.",
+    added: true,
+  },
+  "bloom filter": {
+    number: "4.1",
+    translation: "bộ lọc Bloom",
+    definition:
+      "A probabilistic membership test that can rule out absent keys.",
+    meaning:
+      "Bộ lọc có thể loại khóa chắc chắn vắng mặt nhưng có thể báo có nhầm.",
+    example: "A Bloom filter avoids many unnecessary disk reads.",
+    added: true,
+  },
+  flush: {
+    number: "4.1",
+    translation: "ghi bộ đệm",
+    definition: "Moving buffered data to storage.",
+    meaning: "Đưa dữ liệu đang đệm xuống nơi lưu trữ.",
+    example: "A flush creates a sorted file.",
+    added: true,
+  },
+  "false positive rate": {
+    number: "4.1",
+    translation: "tỷ lệ dương tính giả",
+    definition: "The fraction of absent keys reported as possible matches.",
+    meaning: "Tỷ lệ khóa vắng mặt bị báo có thể khớp.",
+    example: "More bits per key can reduce the false positive rate.",
+    added: true,
+  },
+  "b-tree": {
+    number: "4.2",
+    translation: "cây B",
+    definition:
+      "A balanced search tree with multiple children per internal node.",
+    meaning: "Cây tìm kiếm cân bằng có nhiều nhánh trên một nút trong.",
+    example: "A B-tree supports ordered scans.",
+    added: true,
+  },
+  "page split": {
+    number: "4.2",
+    translation: "tách trang",
+    definition: "Dividing a full page to make room for entries.",
+    meaning: "Chia trang đã đầy để chứa mục mới.",
+    example: "A page split can update the parent.",
+    added: true,
+  },
+  "write-ahead log": {
+    number: "4.2",
+    translation: "nhật ký ghi trước",
+    definition:
+      "A recovery log made durable before corresponding page changes reach disk.",
+    meaning:
+      "Nhật ký phục hồi được lưu bền trước khi ghi thay đổi trang tương ứng xuống đĩa.",
+    example: "The write-ahead log helps recover after a crash.",
+    added: true,
+  },
+  "write amplification": {
+    number: "4.2",
+    translation: "khuếch đại ghi",
+    definition: "Physical bytes written divided by logical bytes submitted.",
+    meaning: "Tỷ số byte thực ghi trên byte logic ứng dụng gửi.",
+    example: "Repeated merges increase write amplification.",
+    added: true,
+  },
+  "composite index": {
+    number: "4.2",
+    translation: "chỉ mục ghép",
+    definition: "An index on a combination of columns.",
+    meaning: "Chỉ mục xây trên tổ hợp nhiều cột.",
+    example: "The composite index orders shops before dates.",
+    added: true,
+  },
+  "heap file": {
+    number: "4.2",
+    translation: "tệp dữ liệu không sắp theo khóa",
+    definition: "A file holding records without a required key order.",
+    meaning: "Tệp chứa bản ghi không bắt buộc theo thứ tự khóa.",
+    example: "An index entry points into the heap file.",
+    added: true,
+  },
+  bitmap: {
+    number: "4.3",
+    translation: "dãy bit",
+    definition: "A sequence of bits marking positions that meet a condition.",
+    meaning: "Dãy bit đánh dấu vị trí khớp điều kiện.",
+    example: "A bitmap marks matching rows.",
+    added: true,
+  },
+  "run-length encoding": {
+    number: "4.3",
+    translation: "mã hóa độ dài loạt",
+    definition: "Encoding repeated adjacent values by value and count.",
+    meaning:
+      "Biểu diễn một chuỗi giá trị giống nhau liên tiếp bằng giá trị và số lần lặp.",
+    example: "Long runs benefit from run-length encoding.",
+    added: true,
+  },
+  "vectorized processing": {
+    number: "4.3",
+    translation: "xử lý theo vector",
+    definition: "Executing an operation on batches of values.",
+    meaning: "Thực thi thao tác trên từng lô giá trị.",
+    example: "The engine uses vectorized processing for filters.",
+    added: true,
+  },
+  "query compilation": {
+    number: "4.3",
+    translation: "biên dịch truy vấn",
+    definition: "Generating executable code specialized for a query.",
+    meaning: "Sinh mã thực thi riêng cho truy vấn.",
+    example: "Repeated scans can benefit from query compilation.",
+    added: true,
+  },
+  "table format": {
+    number: "4.3",
+    translation: "định dạng bảng",
+    definition: "Rules for organizing files and metadata into a table.",
+    meaning: "Quy ước tổ chức tệp và siêu dữ liệu thành bảng.",
+    example: "A table format can track multiple snapshots.",
+    added: true,
+  },
+  "data catalog": {
+    number: "4.3",
+    translation: "danh mục dữ liệu",
+    definition: "A directory for locating datasets and metadata.",
+    meaning: "Nơi tra cứu tập dữ liệu và siêu dữ liệu.",
+    example: "The engine looks up the table in a data catalog.",
+    added: true,
+  },
+  "spatial index": {
+    number: "4.4",
+    translation: "chỉ mục không gian",
+    definition: "An index for geometric search conditions.",
+    meaning: "Chỉ mục hỗ trợ tìm theo điều kiện hình học.",
+    example: "A spatial index helps find nearby stores.",
+    added: true,
+  },
+  "posting list": {
+    number: "4.4",
+    translation: "danh sách tài liệu khớp",
+    definition: "A list of document references for an indexed term.",
+    meaning: "Danh sách tham chiếu tài liệu chứa một từ đã lập chỉ mục.",
+    example: "Each token has a posting list.",
+    added: true,
+  },
+  "flat index": {
+    number: "4.4",
+    translation: "chỉ mục phẳng",
+    definition: "A vector collection searched by exhaustive comparison.",
+    meaning: "Tập vector được tìm bằng cách so sánh toàn bộ.",
+    example: "A flat index provides an exact baseline.",
+    added: true,
+  },
+  centroid: {
+    number: "4.4",
+    translation: "tâm cụm",
+    definition: "A representative center of a vector cluster.",
+    meaning: "Điểm đại diện cho trung tâm của cụm vector.",
+    example: "The query lies near a cluster centroid.",
+    added: true,
+  },
+  "nearest neighbor": {
+    number: "4.4",
+    translation: "láng giềng gần nhất",
+    definition: "The closest item under a given distance measure.",
+    meaning: "Phần tử có khoảng cách nhỏ nhất theo độ đo đã chọn.",
+    example: "The nearest neighbor may lie across a cluster boundary.",
+    added: true,
+  },
+  "recall@k": {
+    number: "4.4",
+    translation: "độ thu hồi tại k",
+    definition: "The fraction of exact top-k neighbors retrieved in k results.",
+    meaning:
+      "Tỷ lệ láng giềng trong k kết quả chính xác được tìm lại trong k kết quả trả về.",
+    example: "We compare recall@k at different search budgets.",
     added: true,
   },
 };

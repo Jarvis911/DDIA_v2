@@ -1,3 +1,4 @@
+import { buildChapter } from "../src/data/course.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { practice } from "../src/data/applicationQuiz.ts";
@@ -10,9 +11,9 @@ import {
 import { chapter2 } from "../src/data/chapter2.ts";
 import { chapter3 } from "../src/data/chapter3.ts";
 
-test("all 90 glossary entries point to their reading, with a Vietnamese explanation", () => {
+test("all 122 glossary entries point to their reading, with a Vietnamese explanation", () => {
   const words = Object.values(foundationWords);
-  assert.equal(words.length, 90);
+  assert.equal(words.length, 122);
   for (const w of words)
     assert.ok(foundations[w.number] && w.meaning && w.definition && w.example);
 });
@@ -27,6 +28,7 @@ test("new cases cover each lesson, retain answers across languages and preserve 
     CHAPTER_1_LESSONS,
     chapter2.en.lessons,
     chapter3.en.lessons,
+    buildChapter(4, "en").lessons,
   ]) {
     const en = practice(lessons, "en"),
       vi = practice(lessons, "vi");
@@ -51,6 +53,21 @@ test("new cases cover each lesson, retain answers across languages and preserve 
       added++;
     }
   }
-  assert.equal(added, 40);
+  assert.equal(added, 64);
   assert.ok(ids.size + 88 <= 200);
+});
+
+test("chapter 4 keeps all eight existing cards alongside 24 additional terms", () => {
+  const { lessons, cards } = buildChapter(4, "en");
+  const extra = practice(lessons, "en");
+  const all = [...cards, ...extra.cards];
+  assert.equal(new Set(all.map(card => card.id)).size, 32);
+  for (const lesson of lessons) {
+    assert.equal(all.filter(card => card.lessonId === lesson.id).length, 8);
+    assert.equal(extra.questions.filter(q => q.lessonId === lesson.id).length, 2);
+  }
+  const answers = extra.questions.map(q => q.options[q.correctIndex]);
+  assert.equal(answers[2], (100 * 100 * 50).toLocaleString("en-US"));
+  assert.equal(answers[4], (0b10100 | 0b01001).toString(2));
+  assert.equal(answers[7], (18 / 20) * 100 + "%");
 });

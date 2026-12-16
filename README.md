@@ -30,7 +30,11 @@ Use the sidebar chapter selector to switch chapters. Chapter 2 includes five int
 
 Eight bilingual lessons follow the [public chapter outline](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/ch03.html). The chapter covers documents, joins, analytical schemas, property graphs, RDF and Datalog, GraphQL, event sourcing and CQRS, and numerical data models. Model Lab uses worked examples with selectable inputs and simulated outputs. Review with 16 flashcards, eight quiz questions and a printable summary.
 
-### Chapters 4–14
+### Chapter 4 · Storage and Retrieval
+
+The [chapter notes](docs/chuong-4.md) and [Vietnamese reader](https://ddia-v2-study-guide.vercel.app/foundations#c4) includes four illustrated sections with page references to Chapter_4.pdf. The chapter has 32 bilingual terms and cards, two eight-question sets sharing a high score, and labs on physical write volume and column scans. The explanations draw on the supplied chapter. Scenarios and diagrams are original adaptations.
+
+### Chapters 5–14
 
 Each of the 44 bilingual lessons includes a reasoning note, a worked example, an ungraded self-check with immediate feedback and links to related sections in the [O’Reilly second edition](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/). Each chapter also includes a numerical lab, eight flashcards and a printable review.
 
@@ -38,7 +42,7 @@ The graded quiz uses four independent scenarios per chapter, with two three-opti
 
 #### Editorial scope
 
-The cross-check used O’Reilly’s public chapter previews, headings and section identifiers. The scenarios and answer explanations are original teaching material. We did not verify against the full subscription text. Section links identify topics for further study and may require a subscription. The additional sources below illustrate specific technical or ethical issues.
+For chapters 5–14 the cross-check used O’Reilly’s public chapter previews, headings and section identifiers. The scenarios and answer explanations are original teaching material. We did not verify against the full subscription text. Section links identify topics for further study and may require a subscription. The additional sources below illustrate specific technical or ethical issues.
 
 | Chapter | Reasoning tested | Supplementary source |
 | --- | --- | --- |
@@ -58,7 +62,7 @@ Edit `src/data/cases.ts` for the bilingual case pairs, reading links and reasoni
 
 ### Technical English
 
-Open Vocabulary (`/#vocabulary`) to search 178 terms in English or Vietnamese. Practice by filling in the missing term before revealing the answer. Self-rated recall schedules reviews after 1, 3, 7, 14, 30 and 60 days. Misses return after 10 minutes. Sessions prioritize due terms and include up to ten items. Review schedules stay in local storage, separately for guests and each signed-in account. Pronunciation uses browser speech synthesis when available.
+Open Vocabulary (`/#vocabulary`) to search 202 terms in English or Vietnamese. Practice by filling in the missing term before revealing the answer. Self-rated recall schedules reviews after 1, 3, 7, 14, 30 and 60 days. Misses return after 10 minutes. Sessions prioritize due terms and include up to ten items. Review schedules stay in local storage, separately for guests and each signed-in account. Pronunciation uses browser speech synthesis when available.
 
 Run `node --test scripts/*.test.mjs` with Node 24 to check the study data and review logic.
 

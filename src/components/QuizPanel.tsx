@@ -36,6 +36,7 @@ export function QuizPanel({
 
   const answeredCount = Object.keys(answers).length;
   const total = questions.length;
+  const pairedCases = chapter >= 4 && !questions[0]?.id.startsWith("apply-");
 
   const correctCount = questions.filter(
     (q) => answers[q.id] === q.correctIndex,
@@ -64,7 +65,7 @@ export function QuizPanel({
             {t.title.replace("{chapter}", String(chapter))}
           </h2>
           <p className="text-sm text-[var(--text-secondary)] mt-1">
-            {chapter >= 4
+            {pairedCases
               ? lang === "vi"
                 ? "4 tình huống mới, mỗi tình huống 2 câu. Chấm điểm để xem lời giải và mở lại bài liên quan."
                 : "Four original cases with two questions each. Submit for explanations and links back to each lesson."
@@ -75,7 +76,7 @@ export function QuizPanel({
           {bestScore !== null && (
             <div className="px-4 py-2 rounded-full bg-[var(--g-green-bg)] text-[var(--g-green-text)] text-xs font-semibold flex items-center gap-1.5">
               <Trophy className="w-4 h-4" />
-              {chapter >= 4
+              {chapter > 4
                 ? lang === "vi"
                   ? "Cao nhất qua các phiên bản"
                   : "All-time best"
@@ -145,7 +146,7 @@ export function QuizPanel({
                     {t.questionWord} {idx + 1} {t.ofWord} {total}
                   </span>
                   <p className="text-xs sm:text-sm text-[var(--text-secondary)] italic bg-[var(--surface-subtle)] px-3.5 py-2 rounded-xl border-l-3 border-[var(--g-blue)]">
-                    {chapter >= 4 ? (
+                    {pairedCases ? (
                       <strong>
                         {lang === "vi" ? "Tình huống" : "Case"}{" "}
                         {Math.floor(idx / 2) + 1} ·{" "}

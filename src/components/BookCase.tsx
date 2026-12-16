@@ -1,6 +1,11 @@
 import { fieldNotes, type FieldNote } from "@/data/fieldNotes";
 
 const quotes: Record<string, [string, string, string]> = {
+  "4": [
+    "A computer does not primarily compute in the sense of doing arithmetic.",
+    "Công việc chính của máy tính không phải là tính toán theo nghĩa làm số học.",
+    "Richard Feynman · Idiosyncratic Thinking, 1985",
+  ],
   "1": [
     "There are no solutions; there are only trade-offs.",
     "Không có giải pháp nào trọn vẹn, chỉ có những đánh đổi.",

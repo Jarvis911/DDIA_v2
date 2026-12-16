@@ -1,4 +1,9 @@
-type Explanation = [title: string, context: string, reasoning: string];
+type Explanation = [
+  title: string,
+  context: string,
+  reasoning: string,
+  ...details: string[],
+];
 export const foundations: Record<
   string,
   { pages: string; vi: Explanation; en: Explanation }
@@ -248,6 +253,75 @@ export const foundations: Record<
       "Why turn a ratings table into a matrix?",
       "A row per viewer, film and score makes ratings easy to append. To compare viewers on films both rated, pivot the table in a DataFrame so each movie has a column. The same movie now occupies the same vector position for every viewer.",
       "Most viewers rate few films, so preserve the meaning of missing cells in a sparse representation. For genres, binary indicator columns avoid imposing an artificial numerical distance between comedy and drama. Encoding decisions shape what a model can learn.",
+    ],
+  },
+
+  "4.1": {
+    pages: "1–11",
+    vi: [
+      "Vì sao ghi nối tiếp lại làm việc đọc khó hơn?",
+      "Thử làm một cơ sở dữ liệu bằng cách nối mỗi cặp khóa và giá trị vào cuối tệp. Khi giá thay đổi, bạn chỉ cần ghi thêm một dòng. Nhưng muốn đọc giá hiện tại, bạn phải tìm lần xuất hiện cuối cùng của khóa. Một bảng băm trong RAM trỏ tới vị trí mới nhất giúp tra nhanh, với điều kiện đủ bộ nhớ cho các khóa. Nó cũng không cho biết khóa nào nằm ngay sau khóa đang xét.",
+      "Giờ hãy sắp xếp trước khi ghi tệp. Cây LSM gom thay đổi trong cấu trúc có thứ tự gọi là memtable và thường ghi thêm nhật ký phục hồi. Khi bộ đệm đầy, hệ thống chuyển nó thành một SSTable bất biến. Vì các khóa đã xếp thứ tự, chỉ mục thưa chỉ cần đánh dấu đầu mỗi khối. Muốn tìm khóa ở giữa hai mốc, ta nhảy tới khối tương ứng rồi tìm bên trong.",
+      "Một khóa có thể nằm trong nhiều tệp. Ta kiểm tra dữ liệu mới trước và phải tôn trọng cả dấu xóa. Bloom filter giúp loại nhanh tệp chắc chắn không có khóa. Nếu bộ lọc báo có thể có, vẫn cần tra cứu thật. Khi gộp tệp, hệ thống đọc các luồng đã sắp xếp song song và chỉ bỏ phiên bản khi không còn lượt đọc nào cần đến nó.",
+      "Gộp theo kích thước thường gom các tệp cỡ tương đương. Gộp theo tầng sắp các dải khóa để hạn chế chồng lấn trong từng tầng đã sắp. Giảm số tệp phải đọc có thể làm tăng số byte phải ghi lại. Khi đánh giá hệ thống, hãy chạy đủ lâu để công việc gộp nền xuất hiện trong số đo.",
+    ],
+    en: [
+      "Why does appending make reads harder?",
+      "Imagine appending each key and value to a file. Changing a price takes one more line. Reading it requires finding the last occurrence of its key. An in-memory hash table can point to the latest position if the keys fit, but it tells you little about neighboring keys.",
+      "Now sort before writing a file. An LSM tree collects changes in an ordered memtable, usually backed by a recovery log. Flushing produces an immutable SSTable. Sorted keys allow a sparse index to mark block starts. Jump to the block between two marks and search inside it.",
+      "A key can occur in several files. Check newer data first and respect deletion markers. A Bloom filter can rule a file out. A positive still requires a lookup. Compaction merges ordered streams, dropping versions only when they are no longer needed by readers.",
+      "Size-tiered compaction combines similarly sized files. Leveled compaction limits range overlap within sorted levels. Reducing lookup work can require more rewriting. Benchmark long enough to include background merging.",
+    ],
+  },
+  "4.2": {
+    pages: "11–20",
+    vi: [
+      "Một cây chỉ cao vài tầng tìm được khóa 251 bằng cách nào?",
+      "Mỗi trang bên trong cây B chứa nhiều khóa phân cách và con trỏ. Với khóa 251 trong hình 4-5, từ gốc ta chọn nhánh 200–300, rồi nhánh 250–270. Mỗi lần đọc một trang loại được rất nhiều nhánh. Cây thấp vì một trang có thể chứa hàng trăm con trỏ, khác với cây nhị phân chỉ có hai nhánh.",
+      "Khi chèn vào trang đã đầy, cây có thể tách trang và thêm mốc vào trang cha. Nếu máy sập giữa chừng, phần dữ liệu và đường dẫn tới nó có thể không khớp. Một cách bảo vệ là ghi nhật ký trước khi ghi đè trang, rồi phát lại khi phục hồi. Khóa ngắn hạn trên cấu trúc trang còn giúp tránh việc một luồng đọc thấy trang đang tách dở.",
+      "Cây B thường sửa trang tại chỗ, còn LSM tạo tệp mới rồi gộp. Cả hai đều có thể ghi nhiều byte hơn ứng dụng yêu cầu. Đừng chỉ so tốc độ ghi trung bình. Hãy đo độ trễ đọc ở phân vị cao khi ghi liên tục, lượng ghi xuống SSD và dung lượng trống cần trong lúc gộp.",
+      "Chỉ mục ghép (cửa hàng, ngày) gom các ngày của cùng cửa hàng lại gần nhau. Thêm số tiền vào lá có thể tránh đọc dòng gốc để lấy giá trị này, nhưng mỗi lần sửa tiền phải cập nhật thêm bản sao. Giữ dữ liệu trong RAM giảm truy cập đĩa, còn chi phí duy trì chỉ mục và phục hồi sau sự cố vẫn tồn tại.",
+    ],
+    en: [
+      "How can a shallow tree find key 251?",
+      "An internal B-tree page holds separators and child pointers. In Figure 4-5, key 251 follows the 200–300 branch and then 250–270. Each page eliminates many alternatives. Hundreds of child references per page keep the tree shallow.",
+      "An insertion into a full page may split it and add a separator to its parent. A crash midway could leave data and pointers inconsistent. A write-ahead log can record changes before pages are overwritten for later recovery. Short-lived page latches protect concurrent operations during structural changes.",
+      "B-trees often update pages in place while LSM trees produce and merge files. Both can write more bytes than the application submits. Measure high-percentile read latency under sustained writes, bytes written to SSD and temporary free space during merges.",
+      "A composite index on (shop, date) groups dates within each shop. Including the amount can avoid fetching the row for that value but adds maintenance on updates. In-memory storage reduces disk access while leaving index maintenance and recovery concerns.",
+    ],
+  },
+  "4.3": {
+    pages: "20–32",
+    vi: [
+      "Vì sao đọc một tỷ dòng đôi khi chỉ cần vài cột?",
+      "Quay lại bảng bán hàng ở chương 3. Thu ngân cần cả dòng của một hóa đơn. Người lập báo cáo chỉ cần ngày, sản phẩm và số tiền nhưng trên rất nhiều dòng. Lưu theo cột cho phép bỏ qua các trường khác. Trong từng nhóm dòng, các cột dùng chung thứ tự để ghép đúng giá trị cùng vị trí.",
+      "Trong kho đám mây, danh mục giúp tìm bảng và siêu dữ liệu của nó. Định dạng bảng như Iceberg mô tả tập tệp thuộc một phiên bản. Định dạng tệp như Parquet quy định cách đọc cột bên trong. Bộ máy truy vấn lập kế hoạch và thực thi. Nhờ tách các lớp này, nhiều công cụ có thể đọc cùng dữ liệu nếu cùng hỗ trợ quy ước của bảng.",
+      "Nếu một cột lặp lại ít giá trị khác nhau, mỗi giá trị có thể có một dãy bit đánh dấu dòng khớp. Dùng AND để tìm giao và OR để tìm hợp. Sắp xếp thích hợp tạo các đoạn bit giống nhau dễ nén. Khi thực thi, xử lý theo lô giảm chi phí gọi toán tử từng dòng, còn biên dịch truy vấn tạo mã chuyên cho biểu thức đang tính.",
+      "Nếu ngày nào cũng tính cùng một tổng, có thể lưu kết quả theo cửa hàng và ngày trong khối dữ liệu. Đánh đổi là chi phí làm mới và mất khả năng trả lời câu hỏi cần chi tiết chưa lưu. Khi dữ liệu đến liên tục, một vùng ghi mới nhỏ có thể được gộp định kỳ vào phần cột đã tối ưu để đọc.",
+    ],
+    en: [
+      "Why can a billion-row scan read only a few columns?",
+      "Recall the sales table from Chapter 3. Checkout wants a complete record. A report needs dates, products and amounts over many rows. Column storage can skip unrelated fields. Columns retain matching positions within each row group so values can be combined correctly.",
+      "In a cloud warehouse a catalog locates table metadata. A table format such as Iceberg describes files in a snapshot. A file format such as Parquet organizes columns inside files. A query engine plans and executes work. Engines can share data when they support the same table semantics.",
+      "For low-cardinality columns, a bitmap per value can mark matching rows. AND intersects matches and OR combines them. Sorting can create long compressible runs. Vectorized execution amortizes operator calls over batches, while query compilation specializes code for expressions.",
+      "A cube can precompute recurring totals by shop and day. Refreshes cost work and missing dimensions limit future questions. Continuous writes can land in a smaller buffer and be merged periodically into read-optimized columns.",
+    ],
+  },
+  "4.4": {
+    pages: "32–38",
+    vi: [
+      "Tìm đúng từ và tìm gần nghĩa khác nhau ở đâu?",
+      "Tìm khách sạn trong một vùng trên bản đồ cần xét đồng thời kinh độ và vĩ độ. Sắp theo kinh độ trước rồi vĩ độ không biến mọi hình chữ nhật thành một khoảng liên tục. Chỉ mục không gian như R-tree dùng các hình bao để bỏ qua những vùng không giao với vùng cần tìm.",
+      "Với văn bản, chỉ mục đảo đi từ từ khóa đến các tài liệu chứa nó. Lưu thêm vị trí giúp kiểm tra cụm từ. Nhưng người tìm “chỗ nghỉ” vẫn có thể quan tâm đến mô tả chỉ ghi “khách sạn”. Mô hình embedding biến truy vấn và tài liệu thành các điểm để so độ gần theo một thước đo đã chọn.",
+      "Quét phẳng so truy vấn với mọi vector để lấy mốc chính xác. IVF chia không gian thành cụm rồi chỉ thăm một số cụm. HNSW đi qua đồ thị nhiều tầng, dùng các bước xa ở tầng trên và tìm kỹ hơn ở tầng dưới. Cả hai cách rút ngắn tìm kiếm đều có thể bỏ sót láng giềng thật.",
+      "Vector ở đây biểu diễn ý nghĩa của một đối tượng. Vector trong thực thi truy vấn ở bài trước là một lô giá trị được xử lý cùng nhau. Khi thử chỉ mục gần đúng, hãy đo cả độ trễ, bộ nhớ, tỷ lệ tìm lại láng giềng chính xác và đánh giá của người dùng. Mỗi số đo trả lời một câu hỏi riêng.",
+    ],
+    en: [
+      "How does matching words differ from matching meaning?",
+      "Finding hotels inside a map region constrains longitude and latitude together. Ordering by longitude then latitude cannot turn every rectangle into one continuous range. Spatial indexes such as R-trees prune bounding regions that cannot intersect the query.",
+      "An inverted index maps terms to documents. Positions support phrase checks. Someone seeking a place to stay may want a description mentioning only a hotel. Embeddings represent queries and documents as points compared with a chosen similarity measure.",
+      "A flat scan compares every vector to establish an exact baseline. IVF visits selected clusters. HNSW navigates a layered graph, taking longer hops above and refining the search below. Both shortcuts may miss true neighbors.",
+      "Here a vector represents an item. In query execution it was a batch of values processed together. Measure latency, memory, recovery of exact neighbors and user relevance separately when evaluating an approximate index.",
     ],
   },
 };
