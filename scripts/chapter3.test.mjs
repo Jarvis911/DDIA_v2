@@ -26,7 +26,7 @@ test("chapter 3 preserves identities, review links and answers across languages"
 
 test("the chapter 3 deck uses terms from its vocabulary filter", () => {
   const glossary = terms.filter(([c]) => c === 3);
-  assert.equal(glossary.length, 20);
+  assert.equal(glossary.length, 36);
   for (const card of chapter3.en.cards) {
     assert.ok(glossary.some(([,word]) => card.id === "c3-" + word));
     assert.match(card.front, /___/);

@@ -49,6 +49,8 @@ import {
 import { UI_STRINGS, type Lang } from "@/data/i18n";
 import { buildChapter, chapterUrl } from "@/data/course";
 import { CourseLab } from "./CourseLab";
+import { practice } from "@/data/applicationQuiz";
+import { PracticeLab } from "./PracticeLab";
 import { chapter3 } from "@/data/chapter3";
 import { ModelLab } from "./ModelLab";
 import { chapter2 } from "@/data/chapter2";
@@ -167,16 +169,28 @@ export function StudyShell() {
     : isVi
       ? CHAPTER_1_LESSONS_VI
       : CHAPTER_1_LESSONS;
-  const cards = extra
+  const [applied, setApplied] = useState(true);
+  const supplement = useMemo(
+    () => (chapter <= 3 ? practice(lessons, lang) : null),
+    [lessons, lang, chapter],
+  );
+  const baseCards = extra
     ? extra.cards
     : isVi
       ? CHAPTER_1_FLASHCARDS_VI
       : CHAPTER_1_FLASHCARDS;
-  const questions = extra
-    ? extra.questions
-    : isVi
-      ? CHAPTER_1_QUIZ_VI
-      : CHAPTER_1_QUIZ;
+  const cards = useMemo(
+    () => (supplement ? [...baseCards, ...supplement.cards] : baseCards),
+    [baseCards, supplement],
+  );
+  const questions =
+    supplement && applied
+      ? supplement.questions
+      : extra
+        ? extra.questions
+        : isVi
+          ? CHAPTER_1_QUIZ_VI
+          : CHAPTER_1_QUIZ;
   const scoreKey =
     chapter === 3 ? "chapter3Score" : extra ? "chapter2Score" : "bestQuizScore";
   const bestScore =
@@ -997,6 +1011,9 @@ export function StudyShell() {
                 />
               )}
 
+              {activeTab === "lab" && chapter <= 3 && (
+                <PracticeLab chapter={chapter} key={chapter} vi={isVi} />
+              )}
               {activeTab === "lab" &&
                 (chapter >= 4 ? (
                   <CourseLab key={chapter} chapter={chapter} vi={isVi} />
@@ -1018,14 +1035,34 @@ export function StudyShell() {
               )}
 
               {activeTab === "quiz" && (
-                <QuizPanel
-                  chapter={chapter}
-                  questions={questions}
-                  lang={lang}
-                  bestScore={bestScore}
-                  onCompleteQuiz={handleCompleteQuiz}
-                  onJumpToLesson={jumpToLesson}
-                />
+                <>
+                  {supplement && (
+                    <label className="block mb-4 text-sm font-medium">
+                      {isVi ? "Chọn đề" : "Question set"}{" "}
+                      <select
+                        value={applied ? "apply" : "original"}
+                        onChange={(e) => setApplied(e.target.value === "apply")}
+                        className="ml-2 rounded border p-2 bg-[var(--surface-canvas)]"
+                      >
+                        <option value="apply">
+                          {isVi ? "Vận dụng" : "Application"}
+                        </option>
+                        <option value="original">
+                          {isVi ? "Ôn tập" : "Review"}
+                        </option>
+                      </select>
+                    </label>
+                  )}
+                  <QuizPanel
+                    key={chapter + "-" + applied}
+                    chapter={chapter}
+                    questions={questions}
+                    lang={lang}
+                    bestScore={bestScore}
+                    onCompleteQuiz={handleCompleteQuiz}
+                    onJumpToLesson={jumpToLesson}
+                  />
+                </>
               )}
 
               {activeTab === "cheatsheet" &&

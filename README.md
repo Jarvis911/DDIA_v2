@@ -6,6 +6,8 @@ A bilingual interactive learning companion for ***Designing Data-Intensive Appli
 
 ## Current Coverage
 
+[Read the Vietnamese guide](docs/ba-chuong-dau.md) or visit `/foundations` for the illustrated edition. Chapters 1–3 now have 90 terms with Vietnamese explanations, 78 flashcards, three additional calculation labs and two eight-question sets per chapter. Application and review sets share the chapter high score. Switching sets starts a new attempt. The chapter descriptions below list the original exercises.
+
 ### Chapter 1: Trade-Offs in Data Systems Architecture
 1. **Thinking in Trade-Offs** — Data-intensive apps, frontends & backends, composite data systems
 2. **Operational (OLTP) vs Analytical (OLAP) Systems** — Row vs columnar storage, Data Warehouses, Data Lakes, and Lakehouses
@@ -56,7 +58,7 @@ Edit `src/data/cases.ts` for the bilingual case pairs, reading links and reasoni
 
 ### Technical English
 
-Open Vocabulary (`/#vocabulary`) to search 138 terms in English or Vietnamese. Practice by filling in the missing term before revealing the answer. Self-rated recall schedules reviews after 1, 3, 7, 14, 30 and 60 days. Misses return after 10 minutes. Sessions prioritize due terms and include up to ten items. Review schedules stay in local storage, separately for guests and each signed-in account. Pronunciation uses browser speech synthesis when available.
+Open Vocabulary (`/#vocabulary`) to search 178 terms in English or Vietnamese. Practice by filling in the missing term before revealing the answer. Self-rated recall schedules reviews after 1, 3, 7, 14, 30 and 60 days. Misses return after 10 minutes. Sessions prioritize due terms and include up to ten items. Review schedules stay in local storage, separately for guests and each signed-in account. Pronunciation uses browser speech synthesis when available.
 
 Run `node --test scripts/*.test.mjs` with Node 24 to check the study data and review logic.
 

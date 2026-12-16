@@ -79,7 +79,9 @@ export function QuizPanel({
                 ? lang === "vi"
                   ? "Cao nhất qua các phiên bản"
                   : "All-time best"
-                : t.bestLabel}{" "}
+                : lang === "vi"
+                  ? "Cao nhất cả hai đề"
+                  : "Best across sets"}{" "}
               {bestScore}/{total}
             </div>
           )}

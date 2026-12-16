@@ -11,6 +11,8 @@ import {
 import { terms, schedule, type Review } from "@/data/terms";
 import type { Lang } from "@/data/i18n";
 
+import { foundationWords } from "@/data/foundationWords";
+import { foundations } from "@/data/foundations";
 type Term = (typeof terms)[number];
 export function Vocabulary({
   lang,
@@ -61,7 +63,13 @@ export function Vocabulary({
       .toLowerCase()
       .replace(/[-\s]+/g, " ");
   const matches = list.filter((row) =>
-    norm(row.slice(1, 4).join(" ")).includes(norm(query)),
+    norm(
+      [
+        ...row.slice(1, 4),
+        foundationWords[row[1]]?.meaning,
+        foundationWords[row[1]]?.number,
+      ].join(" "),
+    ).includes(norm(query)),
   );
   function start(items: Term[]) {
     setCount(items.length);
@@ -112,14 +120,28 @@ export function Vocabulary({
       <Volume2 size={18} />
     </button>
   );
+  const context = ([word, definition, example]: string[]) => (
+    <>
+      <p>{definition}</p>
+      {foundationWords[word] && (
+        <>
+          <p lang="vi">{foundationWords[word].meaning}</p>
+          <small>
+            {t("Lesson", "Bài")} {foundationWords[word].number} · PDF{" "}
+            {t("pp.", "tr.")} {foundations[foundationWords[word].number].pages}
+          </small>
+        </>
+      )}
+      <blockquote>{example}</blockquote>
+    </>
+  );
   const details = ([, word, vi, definition, example]: Term) => (
     <div className="definition">
       <h3>
         {word} {audio(word)}
       </h3>
       <b>{vi}</b>
-      <p>{definition}</p>
-      <blockquote>{example}</blockquote>
+      {context([word, definition, example])}
     </div>
   );
   return (
@@ -322,8 +344,7 @@ export function Vocabulary({
                 </div>
                 {selected === word && (
                   <div className="definition">
-                    <p>{row[3]}</p>
-                    <blockquote>{row[4]}</blockquote>
+                    {context([word, row[3], row[4]])}
                     <button className="secondary" onClick={() => start([row])}>
                       {t("Practice term", "Luyện từ này")}
                     </button>
