@@ -1,3 +1,4 @@
+import { units } from "./units.ts";
 export const terms = [
   [
     1,
@@ -349,6 +350,20 @@ export const terms = [
     "An indexed collection with one or more dimensions.",
     "An array stores hourly measurements.",
   ],
+  ...Object.entries(units).flatMap(([chapter, rows]) =>
+    rows.flatMap((row) =>
+      row.ideas.map(
+        (term) =>
+          [
+            Number(chapter),
+            term.word,
+            term.vi,
+            term.definition[0],
+            term.example,
+          ] as const,
+      ),
+    ),
+  ),
 ] as const;
 
 export type Review = { due: number; level: number };

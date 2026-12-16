@@ -30,6 +30,7 @@ export function ensureProgressTable(): Promise<void> {
         );
         ALTER TABLE user_progress ADD COLUMN IF NOT EXISTS chapter2_score INTEGER;
         ALTER TABLE user_progress ADD COLUMN IF NOT EXISTS chapter3_score INTEGER;
+        ALTER TABLE user_progress ADD COLUMN IF NOT EXISTS chapter_scores JSONB NOT NULL DEFAULT '{}'::jsonb;
       `)
       .then(() => undefined)
       .catch((err) => {

@@ -47,6 +47,8 @@ import {
   CHAPTER_1_LESSONS_VI,
 } from "@/data/chapter1.vi";
 import { UI_STRINGS, type Lang } from "@/data/i18n";
+import { buildChapter } from "@/data/course";
+import { CourseLab } from "./CourseLab";
 import { chapter3 } from "@/data/chapter3";
 import { ModelLab } from "./ModelLab";
 import { chapter2 } from "@/data/chapter2";
@@ -71,6 +73,7 @@ interface ProgressState {
   masteredCards: string[];
   chapter2Score: number | null;
   chapter3Score: number | null;
+  chapterScores: Record<string, number>;
   bestQuizScore: number | null;
 }
 
@@ -79,6 +82,7 @@ const EMPTY_PROGRESS: ProgressState = {
   masteredCards: [],
   chapter2Score: null,
   chapter3Score: null,
+  chapterScores: {},
   bestQuizScore: null,
 };
 
@@ -96,6 +100,7 @@ function readLocalProgress(key: string): ProgressState {
         : [],
       chapter2Score:
         typeof parsed.chapter2Score === "number" ? parsed.chapter2Score : null,
+      chapterScores: parsed.chapterScores ?? {},
       chapter3Score:
         typeof parsed.chapter3Score === "number" ? parsed.chapter3Score : null,
       bestQuizScore:
@@ -112,6 +117,7 @@ function hasAnyProgress(p: ProgressState): boolean {
     p.masteredCards.length > 0 ||
     p.chapter2Score !== null ||
     p.chapter3Score !== null ||
+    Object.keys(p.chapterScores).length > 0 ||
     p.bestQuizScore !== null
   );
 }
@@ -145,8 +151,17 @@ export function StudyShell() {
   const t = UI_STRINGS[lang];
   const isVi = lang === "vi";
   const [chapter, setChapter] = useState(1);
-  const extra =
-    chapter === 3 ? chapter3[lang] : chapter === 2 ? chapter2[lang] : null;
+  const extra = useMemo(
+    () =>
+      chapter >= 4
+        ? buildChapter(chapter, lang)
+        : chapter === 3
+          ? chapter3[lang]
+          : chapter === 2
+            ? chapter2[lang]
+            : null,
+    [chapter, lang],
+  );
   const lessons = extra
     ? extra.lessons
     : isVi
@@ -164,7 +179,10 @@ export function StudyShell() {
       : CHAPTER_1_QUIZ;
   const scoreKey =
     chapter === 3 ? "chapter3Score" : extra ? "chapter2Score" : "bestQuizScore";
-  const bestScore = progress[scoreKey];
+  const bestScore =
+    chapter >= 4
+      ? (progress.chapterScores[chapter] ?? null)
+      : progress[scoreKey];
   const mastered = cards
     .filter((c) => progress.masteredCards.includes(c.id))
     .map((c) => c.id);
@@ -175,7 +193,11 @@ export function StudyShell() {
   const searchHint =
     (isVi ? "Tìm trong " : "Search ") +
     chapterLabel +
-    (chapter === 3 ? " (SQL, Cypher, CQRS…)" : " (SLO, p99, fan-out…)");
+    (chapter >= 4
+      ? " (" + lessons[0].coreConcepts.map((c) => c.name).join(", ") + ")"
+      : chapter === 3
+        ? " (SQL, Cypher, CQRS…)"
+        : " (SLO, p99, fan-out…)");
   const bookChapters = isVi ? BOOK_CHAPTERS_VI : BOOK_CHAPTERS;
 
   const openPortal = (words: boolean) => {
@@ -196,9 +218,13 @@ export function StudyShell() {
     setIsDark(document.documentElement.classList.contains("dark"));
     try {
       const saved = Number(localStorage.getItem("ddia-chapter"));
-      if (saved === 2 || saved === 3) {
+      if (Number.isInteger(saved) && saved >= 2 && saved <= 14) {
         setChapter(saved);
-        setActiveLessonId((saved === 3 ? chapter3 : chapter2).en.lessons[0].id);
+        setActiveLessonId(
+          saved >= 4
+            ? "c" + saved + "-1"
+            : (saved === 3 ? chapter3 : chapter2).en.lessons[0].id,
+        );
       }
       const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
       if (savedLang === "vi" || savedLang === "en") {
@@ -295,6 +321,7 @@ export function StudyShell() {
             masteredCards: resolved.masteredCards,
             bestQuizScore: resolved.bestQuizScore,
             chapter2Score: resolved.chapter2Score ?? null,
+            chapterScores: resolved.chapterScores ?? {},
             chapter3Score: resolved.chapter3Score ?? null,
           });
           try {
@@ -309,6 +336,7 @@ export function StudyShell() {
             masteredCards: data.progress.masteredCards,
             bestQuizScore: data.progress.bestQuizScore,
             chapter2Score: data.progress.chapter2Score ?? null,
+            chapterScores: data.progress.chapterScores ?? {},
             chapter3Score: data.progress.chapter3Score ?? null,
           });
           if (data.exists && data.progress.preferredLang) {
@@ -449,6 +477,16 @@ export function StudyShell() {
   };
 
   const handleCompleteQuiz = (score: number) => {
+    if (chapter >= 4) {
+      setProgress((prev) => ({
+        ...prev,
+        chapterScores: {
+          ...prev.chapterScores,
+          [chapter]: Math.max(score, prev.chapterScores[chapter] ?? 0),
+        },
+      }));
+      return;
+    }
     setProgress((prev) => ({
       ...prev,
       [scoreKey]: Math.max(prev[scoreKey] ?? 0, score),
@@ -475,11 +513,13 @@ export function StudyShell() {
     setChapter(number);
     setSearchQuery("");
     jumpToLesson(
-      number === 3
-        ? chapter3.en.lessons[0].id
-        : number === 2
-          ? chapter2.en.lessons[0].id
-          : CHAPTER_1_LESSONS[0].id,
+      number >= 4
+        ? "c" + number + "-1"
+        : number === 3
+          ? chapter3.en.lessons[0].id
+          : number === 2
+            ? chapter2.en.lessons[0].id
+            : CHAPTER_1_LESSONS[0].id,
     );
     try {
       localStorage.setItem("ddia-chapter", String(number));
@@ -560,15 +600,19 @@ export function StudyShell() {
     {
       id: "lab",
       label:
-        chapter === 3
+        chapter >= 4
           ? isVi
             ? "Thực hành"
-            : "Model Lab"
-          : extra
+            : "Practice Lab"
+          : chapter === 3
             ? isVi
               ? "Thực hành"
-              : "Metrics Lab"
-            : t.tabs.lab,
+              : "Model Lab"
+            : extra
+              ? isVi
+                ? "Thực hành"
+                : "Metrics Lab"
+              : t.tabs.lab,
       icon: Sliders,
     },
     {
@@ -881,8 +925,8 @@ export function StudyShell() {
             <a
               className="source-link"
               href={
-                "https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/ch0" +
-                chapter +
+                "https://www.oreilly.com/library/view/designing-data-intensive-applications/9781098119058/ch" +
+                String(chapter).padStart(2, "0") +
                 ".html"
               }
               target="_blank"
@@ -954,7 +998,9 @@ export function StudyShell() {
               )}
 
               {activeTab === "lab" &&
-                (chapter === 3 ? (
+                (chapter >= 4 ? (
+                  <CourseLab key={chapter} chapter={chapter} vi={isVi} />
+                ) : chapter === 3 ? (
                   <ModelLab lang={lang} />
                 ) : extra ? (
                   <RequirementsLab lang={lang} />

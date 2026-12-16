@@ -63,7 +63,7 @@ export function LessonView({
             {isCompleted ? t.completed : t.markAsRead}
           </button>
         </div>
-        <ArchitectureArt chapter={lesson.number[0]} />
+        <ArchitectureArt chapter={lesson.number.split(".")[0]} />
       </header>
       <section className="takeaway">
         <Lightbulb size={22} />
@@ -86,201 +86,239 @@ export function LessonView({
           ))}
         </ol>
       </section>
-      {/* Everyday Real-World Analogy */}
-      <section className="m3-card p-5 sm:p-6 bg-[var(--surface-subtle)]">
-        <div className="flex items-start gap-3.5 mb-4">
-          <div className="w-11 h-11 rounded-2xl bg-[var(--surface-canvas)] border border-[var(--border-hairline)] flex items-center justify-center text-2xl shrink-0 shadow-xs">
-            <MessagesSquare className="text-[var(--g-blue)]" />
-          </div>
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--g-green)]">
-              {t.analogyTag}
-            </span>
-            <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-              {lesson.everydayAnalogy.title}
-            </h2>
-          </div>
-        </div>
-
-        <p className="text-sm sm:text-[15px] text-[var(--text-primary)] leading-relaxed mb-4">
-          {lesson.everydayAnalogy.story}
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {lesson.everydayAnalogy.mappings.map((m, idx) => (
-            <div
-              key={idx}
-              className="p-3 rounded-xl bg-[var(--surface-canvas)] border border-[var(--border-hairline)] flex items-center justify-between gap-2 text-xs"
-            >
-              <span className="text-[var(--text-secondary)] font-medium">
-                {m.realWorld}
-              </span>
-              <ArrowRight className="w-3.5 h-3.5 text-[var(--g-blue)] shrink-0" />
-              <span className="font-semibold text-[var(--text-primary)] text-right">
-                {m.architecture}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Custom Interactive Diagram */}
-      <section>
-        {lesson.diagramId === "models" ? (
-          <ModelLab key={lesson.id} lang={lang} index={lessonIndex} />
-        ) : lesson.diagramId === "requirements" ? (
-          <RequirementsLab key={lesson.id} lang={lang} lesson={lesson} />
-        ) : (
-          <LessonDiagram diagramId={lesson.diagramId} lang={lang} />
-        )}
-      </section>
-
-      {/* Core Concepts Breakdown */}
-      <section className="space-y-3.5">
-        <h2 className="font-display text-lg font-bold text-[var(--text-primary)] px-1">
-          {t.keyIdeasHeading}
-        </h2>
-        <div className="grid grid-cols-1 gap-4">
-          {lesson.coreConcepts.map((concept) => (
-            <div
-              key={concept.name}
-              className="m3-card m3-card-interactive p-5 sm:p-6"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
-                  {concept.name}
-                </h3>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface-container)] text-[var(--text-secondary)]">
-                  {concept.tag}
-                </span>
-              </div>
-              {lesson.diagramId !== "models" && (
-                <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                  {concept.summary}
-                </p>
-              )}
-              <div className="mt-3.5 p-3.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-xs sm:text-sm text-[var(--text-primary)]">
-                <span className="font-semibold text-[var(--g-blue)] mr-1.5">
-                  {t.realExampleLabel}
-                </span>
-                {concept.concreteExample}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Comparison Matrix (when available) */}
-      {lesson.comparison && (
-        <section className="m3-card p-5 sm:p-6 overflow-x-auto">
-          <h2 className="font-display text-base font-bold text-[var(--text-primary)] mb-4">
-            {lesson.comparison.title}
+      {lesson.diagramId === "exercise" ? (
+        <section className="m3-card p-6 space-y-4" key={lesson.id}>
+          <h2 className="text-xl font-semibold">
+            {lesson.everydayAnalogy.title}
           </h2>
-          <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[520px]">
-            <thead>
-              <tr className="border-b-2 border-[var(--border-hairline)] text-[var(--text-muted)]">
-                <th className="py-2.5 pr-4 font-semibold">
-                  {lesson.comparison.headers[0]}
-                </th>
-                <th className="py-2.5 px-4 font-semibold text-[var(--g-blue-text)]">
-                  {lesson.comparison.headers[1]}
-                </th>
-                <th className="py-2.5 pl-4 font-semibold text-[var(--g-green-text)]">
-                  {lesson.comparison.headers[2]}
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-hairline)]">
-              {lesson.comparison.rows.map((row) => (
-                <tr
-                  key={row.dimension}
-                  className="hover:bg-[var(--surface-subtle)]/60"
-                >
-                  <td className="py-3 pr-4 font-semibold text-[var(--text-primary)]">
-                    {row.dimension}
-                  </td>
-                  <td className="py-3 px-4 text-[var(--text-secondary)]">
-                    {row.left}
-                  </td>
-                  <td className="py-3 pl-4 text-[var(--text-secondary)]">
-                    {row.right}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <p>{lesson.everydayAnalogy.story}</p>
+          <details>
+            <summary className="cursor-pointer font-semibold text-[var(--g-blue-text)]">
+              {vi ? "Xem kết quả và giải thích" : "Reveal the outcome"}
+            </summary>
+            <p className="py-3">{lesson.workedResult}</p>
+          </details>
+          <h2 className="text-xl font-semibold">
+            {vi ? "Tiếng Anh trong ngữ cảnh" : "English in context"}
+          </h2>
+          {lesson.coreConcepts.map((c) => (
+            <p key={c.name}>
+              <b>{c.name}</b> · {c.tag}
+              <br />
+              {c.concreteExample}
+            </p>
+          ))}
+          <h2 className="text-xl font-semibold">
+            {vi ? "Tự kiểm tra" : "Check your understanding"}
+          </h2>
+          <p>{lesson.realWorldCase.companyContext}</p>
+          <details>
+            <summary className="cursor-pointer font-semibold text-[var(--g-blue-text)]">
+              {vi ? "Đối chiếu đáp án" : "Check your answer"}
+            </summary>
+            <p className="py-3">
+              <b>{lesson.realWorldCase.goodChoice}</b> ·{" "}
+              {lesson.realWorldCase.whyItWorks}
+            </p>
+          </details>
         </section>
+      ) : (
+        <>
+          <section className="m3-card p-5 sm:p-6 bg-[var(--surface-subtle)]">
+            <div className="flex items-start gap-3.5 mb-4">
+              <div className="w-11 h-11 rounded-2xl bg-[var(--surface-canvas)] border border-[var(--border-hairline)] flex items-center justify-center text-2xl shrink-0 shadow-xs">
+                <MessagesSquare className="text-[var(--g-blue)]" />
+              </div>
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--g-green)]">
+                  {t.analogyTag}
+                </span>
+                <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
+                  {lesson.everydayAnalogy.title}
+                </h2>
+              </div>
+            </div>
+
+            <p className="text-sm sm:text-[15px] text-[var(--text-primary)] leading-relaxed mb-4">
+              {lesson.everydayAnalogy.story}
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {lesson.everydayAnalogy.mappings.map((m, idx) => (
+                <div
+                  key={idx}
+                  className="p-3 rounded-xl bg-[var(--surface-canvas)] border border-[var(--border-hairline)] flex items-center justify-between gap-2 text-xs"
+                >
+                  <span className="text-[var(--text-secondary)] font-medium">
+                    {m.realWorld}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[var(--g-blue)] shrink-0" />
+                  <span className="font-semibold text-[var(--text-primary)] text-right">
+                    {m.architecture}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Custom Interactive Diagram */}
+          <section>
+            {lesson.diagramId === "models" ? (
+              <ModelLab key={lesson.id} lang={lang} index={lessonIndex} />
+            ) : lesson.diagramId === "requirements" ? (
+              <RequirementsLab key={lesson.id} lang={lang} lesson={lesson} />
+            ) : (
+              <LessonDiagram diagramId={lesson.diagramId} lang={lang} />
+            )}
+          </section>
+
+          {/* Core Concepts Breakdown */}
+          <section className="space-y-3.5">
+            <h2 className="font-display text-lg font-bold text-[var(--text-primary)] px-1">
+              {t.keyIdeasHeading}
+            </h2>
+            <div className="grid grid-cols-1 gap-4">
+              {lesson.coreConcepts.map((concept) => (
+                <div
+                  key={concept.name}
+                  className="m3-card m3-card-interactive p-5 sm:p-6"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h3 className="font-display text-base font-bold text-[var(--text-primary)]">
+                      {concept.name}
+                    </h3>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface-container)] text-[var(--text-secondary)]">
+                      {concept.tag}
+                    </span>
+                  </div>
+                  {lesson.diagramId !== "models" && (
+                    <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+                      {concept.summary}
+                    </p>
+                  )}
+                  <div className="mt-3.5 p-3.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-xs sm:text-sm text-[var(--text-primary)]">
+                    <span className="font-semibold text-[var(--g-blue)] mr-1.5">
+                      {t.realExampleLabel}
+                    </span>
+                    {concept.concreteExample}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Comparison Matrix (when available) */}
+          {lesson.comparison && (
+            <section className="m3-card p-5 sm:p-6 overflow-x-auto">
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)] mb-4">
+                {lesson.comparison.title}
+              </h2>
+              <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[520px]">
+                <thead>
+                  <tr className="border-b-2 border-[var(--border-hairline)] text-[var(--text-muted)]">
+                    <th className="py-2.5 pr-4 font-semibold">
+                      {lesson.comparison.headers[0]}
+                    </th>
+                    <th className="py-2.5 px-4 font-semibold text-[var(--g-blue-text)]">
+                      {lesson.comparison.headers[1]}
+                    </th>
+                    <th className="py-2.5 pl-4 font-semibold text-[var(--g-green-text)]">
+                      {lesson.comparison.headers[2]}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-hairline)]">
+                  {lesson.comparison.rows.map((row) => (
+                    <tr
+                      key={row.dimension}
+                      className="hover:bg-[var(--surface-subtle)]/60"
+                    >
+                      <td className="py-3 pr-4 font-semibold text-[var(--text-primary)]">
+                        {row.dimension}
+                      </td>
+                      <td className="py-3 px-4 text-[var(--text-secondary)]">
+                        {row.left}
+                      </td>
+                      <td className="py-3 pl-4 text-[var(--text-secondary)]">
+                        {row.right}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
+
+          {/* Real-World Case Study: Bad vs Good */}
+          <section className="m3-card p-5 sm:p-6 space-y-4">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--g-blue)]">
+                {t.caseStudyTag}
+              </span>
+              <h2 className="font-display text-base font-bold text-[var(--text-primary)] mt-0.5">
+                {t.inPracticePrefix} {lesson.realWorldCase.companyContext}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 rounded-2xl bg-[var(--g-red-bg)]/50 border border-[var(--g-red)]/25">
+                <div className="text-xs font-bold text-[var(--g-red-text)] flex items-center gap-1.5 mb-2">
+                  <XCircle className="w-4 h-4" /> {t.whatGoesWrong}
+                </div>
+                <p className="text-sm text-[var(--text-primary)] leading-relaxed">
+                  {lesson.realWorldCase.badChoice}
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[var(--g-green-bg)]/50 border border-[var(--g-green)]/25">
+                <div className="text-xs font-bold text-[var(--g-green-text)] flex items-center gap-1.5 mb-2">
+                  <CheckCircle2 className="w-4 h-4" /> {t.smartArch}
+                </div>
+                <p className="text-sm text-[var(--text-primary)] leading-relaxed">
+                  {lesson.realWorldCase.goodChoice}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs sm:text-sm text-[var(--text-secondary)] bg-[var(--surface-subtle)] px-4 py-3 rounded-xl">
+              <strong className="text-[var(--text-primary)]">
+                {t.whyItWorks}{" "}
+              </strong>
+              {lesson.realWorldCase.whyItWorks}
+            </p>
+          </section>
+
+          {/* Must Remember + Common Pitfall */}
+          <section className="grid grid-cols-1 md:grid-cols-[1.3fr_1fr] gap-4">
+            <div className="m3-card p-5 bg-[var(--g-green-bg)]/35 border-[var(--g-green)]/30">
+              <h3 className="font-display text-sm font-bold text-[var(--g-green-text)] flex items-center gap-1.5 mb-3">
+                <Lightbulb className="w-4 h-4" /> {t.mustRememberHeading}
+              </h3>
+              <ul className="space-y-2.5">
+                {lesson.mustRemember.map((rule, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2 text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-[var(--g-green)] shrink-0 mt-0.5" />
+                    <span>{rule}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="m3-card p-5 bg-[var(--g-yellow-bg)]/45 border-[var(--g-yellow)]/35">
+              <h3 className="font-display text-sm font-bold text-[var(--g-yellow-text)] flex items-center gap-1.5 mb-2">
+                <AlertTriangle className="w-4 h-4" /> {t.watchOutPrefix}{" "}
+                {lesson.commonPitfall.title}
+              </h3>
+              <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
+                {lesson.commonPitfall.explanation}
+              </p>
+            </div>
+          </section>
+        </>
       )}
-
-      {/* Real-World Case Study: Bad vs Good */}
-      <section className="m3-card p-5 sm:p-6 space-y-4">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--g-blue)]">
-            {t.caseStudyTag}
-          </span>
-          <h2 className="font-display text-base font-bold text-[var(--text-primary)] mt-0.5">
-            {t.inPracticePrefix} {lesson.realWorldCase.companyContext}
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-4 rounded-2xl bg-[var(--g-red-bg)]/50 border border-[var(--g-red)]/25">
-            <div className="text-xs font-bold text-[var(--g-red-text)] flex items-center gap-1.5 mb-2">
-              <XCircle className="w-4 h-4" /> {t.whatGoesWrong}
-            </div>
-            <p className="text-sm text-[var(--text-primary)] leading-relaxed">
-              {lesson.realWorldCase.badChoice}
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-[var(--g-green-bg)]/50 border border-[var(--g-green)]/25">
-            <div className="text-xs font-bold text-[var(--g-green-text)] flex items-center gap-1.5 mb-2">
-              <CheckCircle2 className="w-4 h-4" /> {t.smartArch}
-            </div>
-            <p className="text-sm text-[var(--text-primary)] leading-relaxed">
-              {lesson.realWorldCase.goodChoice}
-            </p>
-          </div>
-        </div>
-
-        <p className="text-xs sm:text-sm text-[var(--text-secondary)] bg-[var(--surface-subtle)] px-4 py-3 rounded-xl">
-          <strong className="text-[var(--text-primary)]">
-            {t.whyItWorks}{" "}
-          </strong>
-          {lesson.realWorldCase.whyItWorks}
-        </p>
-      </section>
-
-      {/* Must Remember + Common Pitfall */}
-      <section className="grid grid-cols-1 md:grid-cols-[1.3fr_1fr] gap-4">
-        <div className="m3-card p-5 bg-[var(--g-green-bg)]/35 border-[var(--g-green)]/30">
-          <h3 className="font-display text-sm font-bold text-[var(--g-green-text)] flex items-center gap-1.5 mb-3">
-            <Lightbulb className="w-4 h-4" /> {t.mustRememberHeading}
-          </h3>
-          <ul className="space-y-2.5">
-            {lesson.mustRemember.map((rule, idx) => (
-              <li
-                key={idx}
-                className="flex items-start gap-2 text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed"
-              >
-                <CheckCircle2 className="w-4 h-4 text-[var(--g-green)] shrink-0 mt-0.5" />
-                <span>{rule}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="m3-card p-5 bg-[var(--g-yellow-bg)]/45 border-[var(--g-yellow)]/35">
-          <h3 className="font-display text-sm font-bold text-[var(--g-yellow-text)] flex items-center gap-1.5 mb-2">
-            <AlertTriangle className="w-4 h-4" /> {t.watchOutPrefix}{" "}
-            {lesson.commonPitfall.title}
-          </h3>
-          <p className="text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
-            {lesson.commonPitfall.explanation}
-          </p>
-        </div>
-      </section>
-
       {/* Bottom Lesson Navigation */}
       <footer className="m3-card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <button
@@ -321,7 +359,8 @@ export function LessonView({
             }}
             className="px-5 py-2.5 rounded-full bg-[var(--g-green)] hover:opacity-95 text-[var(--g-on-primary)] text-sm font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
           >
-            {lesson.diagramId === "requirements" ||
+            {lesson.diagramId === "exercise" ||
+            lesson.diagramId === "requirements" ||
             lesson.diagramId === "models"
               ? lang === "vi"
                 ? "Thực hành"

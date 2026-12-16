@@ -8,6 +8,7 @@ export interface AccountProgressPayload {
   masteredCards: string[];
   chapter2Score: number | null;
   chapter3Score: number | null;
+  chapterScores: Record<string, number>;
   bestQuizScore: number | null;
   preferredLang?: "en" | "vi";
 }
@@ -45,10 +46,11 @@ export async function GET() {
       best_quiz_score: number | null;
       chapter2_score: number | null;
       chapter3_score: number | null;
+      chapter_scores: Record<string, number>;
       preferred_lang: "en" | "vi";
       updated_at: string;
     }>(
-      `SELECT completed_lessons, mastered_cards, best_quiz_score, chapter2_score, chapter3_score, preferred_lang, updated_at
+      `SELECT completed_lessons, mastered_cards, best_quiz_score, chapter2_score, chapter3_score, chapter_scores, preferred_lang, updated_at
        FROM user_progress
        WHERE user_id = $1`,
       [session.user.id],
@@ -63,6 +65,7 @@ export async function GET() {
           bestQuizScore: null,
           chapter2Score: null,
           chapter3Score: null,
+          chapterScores: {},
           preferredLang: "en",
         },
         updatedAt: null,
@@ -78,6 +81,7 @@ export async function GET() {
         bestQuizScore: row.best_quiz_score,
         chapter2Score: row.chapter2_score,
         chapter3Score: row.chapter3_score,
+        chapterScores: row.chapter_scores,
         preferredLang: row.preferred_lang === "vi" ? "vi" : "en",
       },
       updatedAt: row.updated_at,
@@ -107,6 +111,11 @@ export async function PUT(request: NextRequest) {
     const incomingScore = sanitizeScore(body.bestQuizScore);
     const chapter2Score = sanitizeScore(body.chapter2Score, 8);
     const chapter3Score = sanitizeScore(body.chapter3Score, 8);
+    const scores: Record<string, number> = {};
+    for (let chapter = 4; chapter <= 14; chapter++) {
+      const score = sanitizeScore(body.chapterScores?.[chapter], 8);
+      if (score !== null) scores[chapter] = score;
+    }
     const incomingLang = body.preferredLang === "vi" ? "vi" : "en";
 
     await ensureProgressTable();
@@ -157,20 +166,25 @@ export async function PUT(request: NextRequest) {
       updated_at: string;
       chapter2_score: number | null;
       chapter3_score: number | null;
+      chapter_scores: Record<string, number>;
     }>(
       `INSERT INTO user_progress (
-         user_id, completed_lessons, mastered_cards, best_quiz_score, chapter2_score, chapter3_score, preferred_lang, updated_at
+         user_id, completed_lessons, mastered_cards, best_quiz_score, chapter2_score, chapter3_score, chapter_scores, preferred_lang, updated_at
        )
-       VALUES ($1, $2::jsonb, $3::jsonb, $4, $5, $6, $7, NOW())
+       VALUES ($1, $2::jsonb, $3::jsonb, $4, $5, $6, $7::jsonb, $8, NOW())
        ON CONFLICT (user_id) DO UPDATE SET
          completed_lessons = EXCLUDED.completed_lessons,
          mastered_cards = EXCLUDED.mastered_cards,
          best_quiz_score = EXCLUDED.best_quiz_score,
          chapter2_score = GREATEST(user_progress.chapter2_score, EXCLUDED.chapter2_score),
          chapter3_score = GREATEST(user_progress.chapter3_score, EXCLUDED.chapter3_score),
+         chapter_scores = user_progress.chapter_scores || (
+           SELECT COALESCE(jsonb_object_agg(key, GREATEST(value::int,(user_progress.chapter_scores->>key)::int)), '{}'::jsonb)
+           FROM jsonb_each_text(EXCLUDED.chapter_scores)
+         ),
          preferred_lang = EXCLUDED.preferred_lang,
          updated_at = NOW()
-       RETURNING updated_at, chapter2_score, chapter3_score`,
+       RETURNING updated_at, chapter2_score, chapter3_score, chapter_scores`,
       [
         session.user.id,
         JSON.stringify(finalLessons),
@@ -178,6 +192,7 @@ export async function PUT(request: NextRequest) {
         finalScore,
         chapter2Score,
         chapter3Score,
+        JSON.stringify(scores),
         incomingLang,
       ],
     );
@@ -190,6 +205,7 @@ export async function PUT(request: NextRequest) {
         bestQuizScore: finalScore,
         chapter2Score: rows[0].chapter2_score,
         chapter3Score: rows[0].chapter3_score,
+        chapterScores: rows[0].chapter_scores,
         preferredLang: incomingLang,
       },
       updatedAt: rows[0]?.updated_at ?? new Date().toISOString(),

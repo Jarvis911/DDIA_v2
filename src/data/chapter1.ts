@@ -36,6 +36,7 @@ export interface Lesson {
   accent: AccentColor;
   oneLineTakeaway: string;
   tldr: string[];
+  workedResult?: string;
   everydayAnalogy: {
     title: string;
     emoji: string;
@@ -67,7 +68,8 @@ export interface Lesson {
     | "single-vs-distributed"
     | "law-privacy"
     | "requirements"
-    | "models";
+    | "models"
+    | "exercise";
 }
 
 export interface Flashcard {
@@ -132,77 +134,77 @@ export const BOOK_CHAPTERS: BookChapter[] = [
     part: "Part I: Foundations of Data Systems",
     title: "Storage and Retrieval",
     subtitle: "LSM-Trees, B-Trees, Column Storage & Compression",
-    available: false,
+    available: true,
   },
   {
     number: 5,
     part: "Part I: Foundations of Data Systems",
     title: "Encoding and Evolution",
     subtitle: "JSON, Protobuf, Avro & Schema Compatibility",
-    available: false,
+    available: true,
   },
   {
     number: 6,
     part: "Part II: Distributed Data",
     title: "Replication",
     subtitle: "Leader-Follower, Multi-Leader & Leaderless Replication",
-    available: false,
+    available: true,
   },
   {
     number: 7,
     part: "Part II: Distributed Data",
     title: "Sharding",
     subtitle: "Key-Range, Hash Sharding & Rebalancing",
-    available: false,
+    available: true,
   },
   {
     number: 8,
     part: "Part II: Distributed Data",
     title: "Transactions",
     subtitle: "ACID, Weak Isolation Levels & Serializability",
-    available: false,
+    available: true,
   },
   {
     number: 9,
     part: "Part II: Distributed Data",
     title: "The Trouble with Distributed Systems",
     subtitle: "Faults, Unreliable Networks & Unreliable Clocks",
-    available: false,
+    available: true,
   },
   {
     number: 10,
     part: "Part II: Distributed Data",
     title: "Consistency and Consensus",
     subtitle: "Linearizability, Total Order Broadcast & Raft",
-    available: false,
+    available: true,
   },
   {
     number: 11,
     part: "Part III: Derived Data",
     title: "Batch Processing",
     subtitle: "Unix Philosophy, Spark, Dataflows & Lakehouses",
-    available: false,
+    available: true,
   },
   {
     number: 12,
     part: "Part III: Derived Data",
     title: "Stream Processing",
     subtitle: "Event Logs, Kafka, CDC & Stateful Streams",
-    available: false,
+    available: true,
   },
   {
     number: 13,
     part: "Part III: Derived Data",
     title: "A Philosophy of Streaming Systems",
     subtitle: "Unbundling Databases & End-to-End Correctness",
-    available: false,
+    available: true,
   },
   {
     number: 14,
     part: "Part III: Derived Data",
     title: "Doing the Right Thing",
     subtitle: "Data Ethics, Privacy & Building Responsible Systems",
-    available: false,
+    available: true,
   },
 ];
 
