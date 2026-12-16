@@ -1,3 +1,4 @@
+import { foundations } from "../src/data/foundations.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CHAPTER_1_LESSONS } from "../src/data/chapter1.ts";
@@ -15,5 +16,15 @@ test("one illustrated case per foundation lesson with bilingual guidance", () =>
     for (const [en, vi] of [note.title, note.prompt, note.answer]) {
       assert.ok(en && vi && en !== vi);
     }
+  }
+});
+
+test("each case has a bilingual explanation with chapter-local page references", () => {
+  assert.deepEqual(Object.keys(foundations), Object.keys(fieldNotes));
+  for (const { pages, vi, en } of Object.values(foundations)) {
+    assert.match(pages, /^\d+–\d+(, \d+–\d+)*$/);
+    assert.equal(vi.length, 3);
+    assert.equal(en.length, 3);
+    vi.forEach((part, i) => assert.ok(part && en[i] && part !== en[i]));
   }
 });

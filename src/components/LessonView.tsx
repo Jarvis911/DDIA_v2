@@ -1,5 +1,6 @@
 "use client";
 
+import { foundations } from "@/data/foundations";
 import React, { useState } from "react";
 import {
   CheckCircle2,
@@ -46,6 +47,7 @@ export function LessonView({
 }: LessonViewProps) {
   const t = UI_STRINGS[lang].lesson;
   const vi = lang === "vi";
+  const reading = foundations[lesson.number];
   return (
     <article className="lesson pb-8">
       <header className="lesson-cover">
@@ -66,7 +68,32 @@ export function LessonView({
         </div>
         <ArchitectureArt chapter={lesson.number.split(".")[0]} />
       </header>
-      <BookCase number={lesson.number} vi={vi}/>
+      {reading && (
+        <section className="m3-card p-5 sm:p-6 space-y-4">
+          <div className="text-xs font-medium text-[var(--g-blue-text)]">
+            DDIA 2e · Chapter_{lesson.number.split(".")[0]}.pdf ·{" "}
+            {vi ? "tr." : "pp."} {reading.pages}
+          </div>
+          <h2 className="text-xl font-semibold">{reading[lang][0]}</h2>
+          {reading[lang].slice(1).map((part, i) => (
+            <p key={i} className="leading-relaxed">
+              {part}
+            </p>
+          ))}
+          <a
+            className="inline-block text-sm underline underline-offset-4 text-[var(--g-blue-text)]"
+            href="/foundations"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {vi
+              ? "Đọc liền mạch chương 1–3 bằng tiếng Việt"
+              : "Read chapters 1–3 together in Vietnamese"}{" "}
+            ↗
+          </a>
+        </section>
+      )}
+      <BookCase number={lesson.number} vi={vi} />
       <section className="takeaway">
         <Lightbulb size={22} />
         <div>

@@ -192,7 +192,15 @@ function Diagram({ note, vi }: { note: FieldNote; vi: boolean }) {
     </figure>
   );
 }
-export function BookCase({ number, vi }: { number: string; vi: boolean }) {
+export function BookCase({
+  number,
+  vi,
+  heading: Heading = "h2",
+}: {
+  number: string;
+  vi: boolean;
+  heading?: "h2" | "h4";
+}) {
   const note = fieldNotes[number];
   if (!note) return null;
   const [chapter, part] = number.split(".");
@@ -208,7 +216,7 @@ export function BookCase({ number, vi }: { number: string; vi: boolean }) {
           Chapter_{chapter}.pdf · {vi ? "tr." : "p."} {note.page}
         </span>
       </div>
-      <h2 className="text-xl font-semibold">{note.title[k]}</h2>
+      <Heading className="text-xl font-semibold">{note.title[k]}</Heading>
       <Diagram note={note} vi={vi} />
       <p>{note.prompt[k]}</p>
       <details className="rounded-lg bg-[var(--surface-subtle)] p-4">
